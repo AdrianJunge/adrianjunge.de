@@ -11,7 +11,7 @@
     "website": "https://ctftime.org/ctf/854/",
     "description": "GPNCTF is an annual CTF competition hosted by KITCTF at the GPN chaos computer club event in Karlsruhe."
   },
-  "SEKAICTF": {
+  "SekaiCTF": {
     "directory": "sekaictf",
     "logo": "ctf/sekaictf.png",
     "website": "https://sekai.team/",
@@ -29,7 +29,7 @@
     "website": "https://kitctf.de/",
     "description": "KITCTF organizes the local IntroCTF @KIT every semester and the GPNCTF annually."
   },
-  "SMILEYCTF": {
+  "SmileyCTF": {
     "directory": "smileyctf",
     "logo": "ctf/smileyctf.png",
     "website": "https://play.ctf.gg/",
@@ -62,7 +62,7 @@
   "DVCTF":{
     "directory": "dvctf",
     "logo": "ctf/dvctf.png",
-    "website": "https://dvc.tf/",
+    "website": "https://ctftime.org/ctf/582/",
     "description": "DVCTF is annually held by DaVinciCode, the academic team of the École supérieure d'ingénieurs Léonard-de-Vinci in France."
   }
 }

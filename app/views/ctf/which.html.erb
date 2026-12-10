@@ -1,6 +1,6 @@
 <% content_for :head do %>
-  <% ctf_label = @ctf_name.presence || @ctf["directory"].to_s.upcase %>
-  <% ctf_title = "#{ctf_label} CTF writeups" %>
+  <% ctf_label = @ctf_name %>
+  <% ctf_title = ctf_writeups_title(ctf_label) %>
   <% ctf_description = "Writeups for the #{ctf_label} Capture The Flag competition." %>
   <%= seo_meta_tags(
         title: ctf_title,
@@ -23,11 +23,11 @@
 <main id="main-content" tabindex="-1" class="content-page ctf-container">
   <%= render "shared/content_hero",
              icon_path: @ctf["logo"],
-             icon_alt: "#{@which.upcase} logo",
+             icon_alt: "#{@ctf_name} logo",
              icon_class: "content-hero-logo",
              invert_icon: false,
-             title: @which.upcase,
-             description: "Writeups for #{@ctf["directory"].upcase} challenges.",
+             title: @ctf_name,
+             description: "Writeups for #{@ctf_name} challenges.",
              url: @ctf["website"],
              external: true %>
 

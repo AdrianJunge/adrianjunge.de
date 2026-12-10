@@ -12,28 +12,38 @@ class HtmlWithCopy < Redcarpet::Render::HTML
   MANUAL_NUMBER_PATTERN = /\A(?<number>\d+(?:\.\d+)+(?:\.)?|\d+\.)\s+/
   UNNUMBERED_HEADING_PATTERN = /\A(?:tl;?dr|tldr)\z/i
 
+  # Blocks longer than this show their first lines and a control for the rest.
+  COLLAPSE_ABOVE = 40
+  PREVIEW_LINES = 20
+  UNLABELLED_LANGUAGES = %w[text plaintext plain txt].freeze
+  ARTICLE_IMAGE_SIZES = "(max-width: 900px) calc(100vw - 3rem), 820px".freeze
+  LOGO_IMAGE_SIZES = "(max-width: 480px) calc(100vw - 4rem), 384px".freeze
+
   class CodeBlockLineFormatter < Rouge::Formatter
-    def initialize(formatter, line_count, trailing_newline: false)
+    # hidden="until-found" keeps the folded lines reachable by find-in-page
+    # and by links to a passage; both reveal them.
+    REST_OPEN = %(<span class="code-rest" hidden="until-found">).freeze
+
+    def initialize(formatter, line_count, trailing_newline: false, preview_lines: nil)
       @formatter = Rouge::Formatters::HTML.assert_html_formatter!(formatter)
       @line_count = [ line_count.to_i, 1 ].max
       @trailing_newline = trailing_newline
+      @preview_lines = preview_lines
     end
 
-    def stream(tokens)
+    def stream(tokens, &output)
       line_number = 0
-
-      token_lines(tokens) do |line_tokens|
-        yield "\n" unless line_number.zero?
+      emit = lambda do |line_tokens|
+        output.call("\n") unless line_number.zero?
+        output.call(REST_OPEN) if line_number == @preview_lines
         line_number += 1
-        stream_line(line_number, line_tokens) { |piece| yield piece }
+        stream_line(line_number, line_tokens, &output)
       end
 
-      while line_number < @line_count
-        yield "\n" unless line_number.zero?
-        line_number += 1
-        stream_line(line_number, []) { |piece| yield piece }
-      end
-      yield "\n" if @trailing_newline
+      token_lines(tokens) { |line_tokens| emit.call(line_tokens) }
+      emit.call([]) while line_number < @line_count
+      output.call("</span>") if @preview_lines && line_number > @preview_lines
+      output.call("\n") if @trailing_newline
     end
 
     private
@@ -73,19 +83,28 @@ class HtmlWithCopy < Redcarpet::Render::HTML
   def block_code(code, language)
     source       = code.to_s
     lexer        = code_lexer(language, source)
-    formatter    = Rouge::Formatters::HTML.new
     logical_lines = line_count(source)
+    collapsible  = logical_lines > COLLAPSE_ABOVE
     gutter_width = [ logical_lines.to_s.length, 3 ].max
-    highlighted  = CodeBlockLineFormatter.new(formatter, logical_lines, trailing_newline: source.end_with?("\n")).format(lexer.lex(source))
+    formatter    = CodeBlockLineFormatter.new(Rouge::Formatters::HTML.new, logical_lines,
+                                              trailing_newline: source.end_with?("\n"), preview_lines: (PREVIEW_LINES if collapsible))
+    highlighted  = formatter.format(lexer.lex(source))
+    label        = language.to_s.split.first.to_s.downcase
+    label_html   = label.empty? || UNLABELLED_LANGUAGES.include?(label) ? "" : %(<span class="code-language">#{CGI.escapeHTML(label)}</span>)
+    expand_html  = collapsible ? %(<button class="code-expand" type="button" data-code-expand aria-expanded="false" data-expanded-label="Show fewer lines">Show all #{logical_lines} lines</button>) : ""
 
     <<~HTML
-      <div class="code-block" style="--code-line-number-width: #{gutter_width}ch">
-        <button class="copy-btn" type="button" aria-label="Copy code" data-copy-state="idle">
-          <svg class="copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
-          <svg class="copy-check-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="m5 12 4 4L19 6"/></svg>
-        </button>
+      <div class="code-block" style="--code-line-number-width: #{gutter_width}ch; --code-label-length: #{label_html.empty? ? 0 : label.length}"#{' data-collapsible' if collapsible}>
+        <div class="code-tools">
+          #{label_html}
+          <button class="copy-btn" type="button" aria-label="Copy code" data-copy-state="idle">
+            <svg class="copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            <svg class="copy-check-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="m5 12 4 4L19 6"/></svg>
+          </button>
+        </div>
         <span class="copy-status visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
         <pre class="highlight" tabindex="0" role="group" aria-label="Code sample"><code>#{highlighted}</code></pre>
+        #{expand_html}
       </div>
     HTML
   end
@@ -127,7 +146,9 @@ class HtmlWithCopy < Redcarpet::Render::HTML
   end
 
   def image(link, title, alt)
-    image_attributes = ContentImageHelper.image_attributes(link.to_s, sizes: "(max-width: 480px) calc(100vw - 4rem), 384px").merge(
+    source = link.to_s
+    full = ContentImageHelper.full_source(source)
+    image_attributes = ContentImageHelper.image_attributes(source, sizes: full ? ARTICLE_IMAGE_SIZES : LOGO_IMAGE_SIZES).merge(
       alt: alt.to_s,
       title: title.to_s.presence,
       loading: "lazy",
@@ -136,9 +157,13 @@ class HtmlWithCopy < Redcarpet::Render::HTML
     caption = alt.to_s.presence
 
     image_html = %(<img#{html_attributes(image_attributes)}>)
+    # A large screenshot links to its full-resolution file. The article script
+    # shows it in place; without scripts the link simply opens the image.
+    image_html = %(<a#{html_attributes(class: "markdown-figure-link", href: full)}>#{image_html}</a>) if full
     caption_html = caption ? %(<figcaption>#{CGI.escapeHTML(caption)}</figcaption>) : ""
 
-    %(<figure class="markdown-figure">#{image_html}#{caption_html}</figure>)
+    portrait = image_attributes[:height].to_i > image_attributes[:width].to_i
+    %(<figure class="markdown-figure#{' markdown-figure-portrait' if portrait}">#{image_html}#{caption_html}</figure>)
   end
 
   private

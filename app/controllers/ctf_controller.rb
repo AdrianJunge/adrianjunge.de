@@ -9,6 +9,7 @@ class CtfController < ApplicationController
 
       [ name, {
         years: metadata.filter_map { |entry| content_repository.metadata_year(entry) }.uniq.sort.reverse,
+        editions: metadata.filter_map { |entry| content_repository.ctf_event_year(entry)&.to_i }.uniq.sort,
         tags: sorted_filter_values(metadata.flat_map { |entry| content_repository.metadata_tags(entry) }),
         writeup_count: metadata.length,
         reading_time_minutes: metadata.sum { |entry| entry["reading_time_minutes"].to_i }
@@ -65,6 +66,7 @@ class CtfController < ApplicationController
     @pdf_writeup = content_repository.ctf_asset_for(post, :writeup)
 
     @previous_writeup, @next_writeup = get_previous_and_next_writeup(@which, @writeup)
+    @related_posts = content_repository.related_posts(post)
   end
 
   private

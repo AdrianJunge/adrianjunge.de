@@ -19,7 +19,7 @@ class MarkdownHelperTest < ActionView::TestCase
     assert_equal 3, fragment.css(".code-block pre.highlight code .code-line-content").length
     assert_equal "puts \"one\"\n\nputs \"two\"\n", fragment.at_css(".code-block code").text
     assert_nil fragment.at_css(".copy-btn")["data-code"]
-    assert_equal "--code-line-number-width: 3ch", fragment.at_css(".code-block")["style"]
+    assert_equal "--code-line-number-width: 3ch; --code-label-length: 4", fragment.at_css(".code-block")["style"], "the gutter fits the numbers and the first line clears the RUBY label"
   end
 
   test "markdown links opened in new tabs include noopener noreferrer" do
@@ -122,7 +122,7 @@ class MarkdownHelperTest < ActionView::TestCase
     source = (1..1000).map { |number| "line #{number}" }.join("\n") + "\n"
     fragment = Nokogiri::HTML.fragment(HtmlWithCopy.new.block_code(source, "text"))
 
-    assert_equal "--code-line-number-width: 4ch", fragment.at_css(".code-block")["style"]
+    assert_equal "--code-line-number-width: 4ch; --code-label-length: 0", fragment.at_css(".code-block")["style"]
     assert_equal 1000, fragment.css(".code-line").length
     assert_equal "1000", fragment.css(".code-line").last["data-line"]
     assert_equal source, fragment.at_css("code").text
@@ -163,36 +163,15 @@ class MarkdownHelperTest < ActionView::TestCase
     assert_equal "1. Changed", third.first[:text]
   end
 
-  test "math rendering isolates equations so surrounding prose retains its own text nodes" do
+  test "articles that declare math receive typeset equations and others keep their text" do
     source = "Before $K=1$ and $P-1$. The matching sentence."
     plain = Nokogiri::HTML.fragment(render_markdown(source))
-    assert_empty plain.css(".math-inline")
+    assert_empty plain.css("mjx-container")
+    assert_includes plain.text, "$K=1$"
 
     rendered = Nokogiri::HTML.fragment(render_markdown(source, has_math: true))
-    assert_equal plain.text, rendered.text
-    equations = rendered.css("p > .math-inline")
-    assert_equal [ "$K=1$", "$P-1$" ], equations.map(&:text)
-    assert_equal ". The matching sentence.", equations.last.next_sibling.text
-    assert equations.last.next_sibling.text?
-    assert_empty Nokogiri::HTML.fragment(render_markdown(source)).css(".math-inline")
-  end
-
-  test "math isolation leaves code display math and escaped dollar signs intact" do
-    source = <<~'MARKDOWN'
-      `$code$` and $x + \$1$.
-
-      ```text
-      $code sample$
-      ```
-
-      <div>$$display$$</div>
-      <div>\(inline\)</div>
-    MARKDOWN
-    rendered = Nokogiri::HTML.fragment(render_markdown(source, has_math: true))
-    assert_equal [ '$x + \$1$', '\(inline\)' ], rendered.css(".math-inline").map(&:text)
-    assert_empty rendered.css("code .math-inline")
-    assert_includes rendered.text, "$$display$$"
-    assert_includes rendered.at_css(".code-block code").text, "$code sample$"
+    assert_equal 2, rendered.css("p > mjx-container[jax='SVG']").length
+    assert_not_includes rendered.text, "$"
   end
 
   test "responsive markdown images resolve fingerprinted variants and intrinsic dimensions" do

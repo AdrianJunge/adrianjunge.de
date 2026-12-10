@@ -7,14 +7,14 @@
     "tags": [
       {
         "label": "GPNCTF 2026",
-        "url": "https://gpn24.ctf.kitctf.de/"
+        "url": "https://ctftime.org/event/3041/"
       },
       "Hard",
       "Web",
       "Pwn",
       {
         "label": "CTF Writeup",
-        "url": "/ctf/gpnctf/Scanwich%20Station"
+        "url": "/ctf/gpnctf/scanwich-station"
       }
     ],
     "timeline": [
@@ -38,7 +38,7 @@
       "Web",
       {
         "label": "CTF Writeup",
-        "url": "/ctf/gpnctf/Smile%20at%20me"
+        "url": "/ctf/gpnctf/smile-at-me"
       }
     ],
     "timeline": [

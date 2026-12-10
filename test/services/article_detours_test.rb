@@ -65,7 +65,7 @@ class ArticleDetoursTest < ActiveSupport::TestCase
     service = ArticleDetours.new(repository: repository, random: Random.new(42))
     public_urls = (repository.blog_posts + repository.ctf_posts).pluck(:link)
 
-    %w[/ctf/democtf/Hidden /ctf/hiddenctf/Leaked].each do |path|
+    %w[/ctf/democtf/hidden /ctf/hiddenctf/leaked].each do |path|
       result = service.call(path)
       assert_empty result[:suggestions]
       assert_includes public_urls, result[:random_article][:url]

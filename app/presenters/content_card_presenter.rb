@@ -37,7 +37,7 @@ class ContentCardPresenter
 
   CONTENT_KEYS = %i[
     id title title_tag url description date date_datetime reading_time tags meta_items authors authors_label
-    source media media_html section_link filter_scope interactive_tags data aria aria_label
+    source media media_html section_link filter_scope interactive_tags data aria aria_label batch
   ].freeze
 
   attr_reader :variant
@@ -53,6 +53,7 @@ class ContentCardPresenter
     @attributes[:url] = content[:url].presence
     @attributes[:tags] = Array(content[:tags]).compact
     @attributes[:authors] = Array(content[:authors]).compact
+    @attributes[:batch] = Array(content[:batch]).compact
     @attributes[:interactive_tags] = content.fetch(:interactive_tags, true)
     @attributes[:aria_label] = content[:aria_label].presence || content[:title].presence || "Open item"
     @attributes[:source_class] = "content-card-source"

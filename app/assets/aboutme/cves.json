@@ -6,7 +6,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 2.3 through 9.0.2 could expose heap memory when decoding a short packed-BGR Huffyuv bitstream. If entropy data ended early, decode_slice() could add uninitialized s->temp[0] bytes to BGR24 or BGRA output pixels, leaking heap contents through decoded frames.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-120247",
@@ -68,7 +68,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 4.4 through 9.0.2 could copy uninitialized CDXL HAM palette entries from the stack into decoded BGR24 pixels. A crafted type-0 CDXL image could select entries left unwritten by a partial palette, exposing stack bytes and pointer fragments.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-120246",
@@ -130,7 +130,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 0.10 through 9.0.2 could expose heap memory while decoding truncated 1-bit or 4-bit paletted Sun Raster images. The decoder expanded unwritten bytes in a temporary bitmap into PAL8 output pixels, revealing stale heap contents such as allocator data.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-120245",
@@ -201,7 +201,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 2.1 through 9.0.2 could expose heap memory when a crafted PCX image ended its RLE data before completing a scanline. The decoder still copied the full scanline from an incompletely written av_malloc() buffer into visible output pixels.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-120244",
@@ -263,7 +263,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 2.0 through 9.0.2 could leak stack memory from a short Kempf palette in a crafted G2M3 or G2M4 stream. Out-of-range palette indices could make kempf_restore_buf() copy uninitialized stack bytes, including pointers or stack guards, into decoded output.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-120243",
@@ -455,7 +455,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 3.0 through versions before 9.0 failed to validate that an RSCC tile decompressed to its declared size. The decoder could copy the unwritten suffix of a persistent heap buffer into the output frame, disclosing data from prior allocations or previously decoded frames.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-70629",
@@ -521,7 +521,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 3.0 through versions before 9.0 did not verify that an SPV1 packet's Zlib stream produced a complete frame. Copying the full dimensions from the partially written persistent buffer could expose stale heap contents from earlier allocations or frames.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-70630",
@@ -587,7 +587,7 @@
     "icon": "other/ffmpeg.png",
     "summary": "FFmpeg 0.5 through versions before 9.0 copied every declared TIFF strip row even when Deflate produced fewer bytes than required. The decoded image could consequently contain unwritten bytes holding sensitive data from prior heap allocations.",
     "tags": [
-      "Moderate",
+      "Medium",
       "FFmpeg",
       {
         "label": "CVE-2026-70631",
@@ -1458,7 +1458,7 @@
     "icon": "blog/joomla.png",
     "summary": "Joomla CMS 4.0.0 through 5.4.5 and 6.0.0 through 6.1.0 were affected by improper validation of order clauses in com_tags. Authenticated attackers could manipulate generated SQL and infer database contents through blind SQL injection.",
     "tags": [
-      "Moderate",
+      "Medium",
       "Joomla CMS",
       {
         "label": "CVE-2026-35222",
@@ -1509,7 +1509,7 @@
     "icon": "blog/joomla.png",
     "summary": "Joomla CMS 5.4.0 through 5.4.5 and 6.0.0 through 6.1.0 were affected by improperly constructed filter clauses in the com_finder search query. Authenticated attackers could influence the SQL query and infer database contents through blind SQL injection.",
     "tags": [
-      "Moderate",
+      "Medium",
       "Joomla CMS",
       {
         "label": "CVE-2026-35221",

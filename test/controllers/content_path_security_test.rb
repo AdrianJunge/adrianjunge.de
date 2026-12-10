@@ -4,7 +4,7 @@ class ContentPathSecurityTest < ActionDispatch::IntegrationTest
   test "catalogued blog posts and CTF writeups keep their canonical routes" do
     repository = fixture_content_repository
     blog_post = repository.blog_post("alpha-post")
-    ctf_post = repository.ctf_post("democtf", "Space Writeup")
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
 
     with_stubbed_content_repository(repository) do
       get blog_post[:link]
@@ -17,10 +17,34 @@ class ContentPathSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "writeup addresses are lowercase and hyphenated, and no other spelling is served" do
+    repository = fixture_content_repository
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
+
+    assert_equal "/ctf/democtf/space-writeup", ctf_post[:link]
+    assert repository.ctf_posts.all? { |post| post[:link].match?(%r{\A/ctf/[a-z0-9-]+/[a-z0-9-]+\z}) }
+
+    with_stubbed_content_repository(repository) do
+      [ "/ctf/democtf/space-writeup", "/ctf/democtf/space-writeup/" ].each do |path|
+        get path
+        assert_response :success
+        assert_select "link[rel=canonical][href=?]", "#{SiteProfile.origin}/ctf/democtf/space-writeup"
+      end
+
+      [
+        "/ctf/democtf/Space%20Writeup", "/ctf/democtf/Space_Writeup", "/ctf/democtf/Space+Writeup",
+        "/ctf/democtf/SPACE-WRITEUP", "/ctf/DemoCTF/space-writeup", "/ctf/DEMOCTF", "/blog/Alpha-Post"
+      ].each do |path|
+        get path
+        assert_response :not_found, "expected #{path} to be rejected"
+      end
+    end
+  end
+
   test "unknown and noncanonical content paths fail closed" do
     repository = fixture_content_repository
     blog_post = repository.blog_post("alpha-post")
-    ctf_post = repository.ctf_post("democtf", "Space Writeup")
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
 
     paths = [
       "/blog/not-a-published-post",
@@ -43,7 +67,7 @@ class ContentPathSecurityTest < ActionDispatch::IntegrationTest
   test "encoded traversal and separator variants never reach content actions" do
     repository = fixture_content_repository
     blog_slug = "alpha-post"
-    ctf_post = repository.ctf_post("democtf", "Space Writeup")
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
     encoded_writeup = ERB::Util.url_encode(ctf_post[:slug])
     paths = [
       "/blog/%2e%2e%2f#{blog_slug}",
@@ -73,7 +97,7 @@ class ContentPathSecurityTest < ActionDispatch::IntegrationTest
   test "query parameters cannot replace canonical route identifiers" do
     repository = fixture_content_repository
     blog_post = repository.blog_post("alpha-post")
-    ctf_post = repository.ctf_post("democtf", "Space Writeup")
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
 
     with_stubbed_content_repository(repository) do
       get blog_post[:link], params: { which: "../../Gemfile" }
@@ -95,7 +119,7 @@ class ContentPathSecurityTest < ActionDispatch::IntegrationTest
       assert_select ".ctf-card", count: repository.ctf_events.length
       assert_select "a[href='/ctf/hiddenctf']", 0
 
-      [ "/ctf/hiddenctf", "/ctf/hiddenctf/Leaked", "/ctf/democtf/Hidden" ].each do |path|
+      [ "/ctf/hiddenctf", "/ctf/hiddenctf/leaked", "/ctf/democtf/hidden" ].each do |path|
         get path
         assert_response :not_found, "expected hidden content route #{path.inspect} to be rejected"
       end

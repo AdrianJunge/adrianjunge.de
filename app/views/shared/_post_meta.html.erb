@@ -1,26 +1,29 @@
+<%# The one line under an article's title. lead_items may carry links. %>
 <% date = local_assigns[:date].presence %>
+<% lead_items = Array(local_assigns[:lead_items]).reject(&:blank?) %>
 <% items = Array(local_assigns[:items]).map(&:to_s).reject(&:blank?) %>
 <% reading_time = local_assigns[:reading_time].to_s.presence %>
 <% extra_items = Array(local_assigns[:extra_items]).map(&:to_s).reject(&:blank?) %>
-<% metadata = [] %>
+<% metadata = lead_items.map { |item| { html: item } } %>
 <% metadata << { label: ContentDate.display_label(date) || date.to_s, datetime: (date if ContentDate.parse(date)) } if date %>
 <% metadata.concat(items.map { |item| { label: item } }) %>
 <% metadata << { label: reading_time } if reading_time %>
 <% metadata.concat(extra_items.map { |item| { label: item } }) %>
 
-<% if metadata.any? %>
-  <p class="post-meta-line">
-    <% metadata.each_with_index do |item, index| %>
-      <span class="post-meta-group">
-        <% if index.positive? %>
-          <span class="post-meta-separator" aria-hidden="true">·</span>
-        <% end %>
-        <% if item[:datetime] %>
-          <time datetime="<%= item[:datetime] %>" class="post-meta-item"><%= item[:label] %></time>
-        <% else %>
-          <span class="post-meta-item"><%= item[:label] %></span>
-        <% end %>
-      </span>
-    <% end %>
-  </p>
-<% end %>
+<%
+  entries = metadata.map do |item|
+    content =
+      if item[:html]
+        item[:html]
+      elsif item[:datetime]
+        tag.time(item[:label], datetime: item[:datetime], class: "post-meta-item")
+      else
+        tag.span(item[:label], class: "post-meta-item")
+      end
+    tag.span(content, class: "post-meta-group")
+  end
+  # The dot is painted on this space (articles.css). It has to stay the only
+  # whitespace between two entries, hence the join rather than markup on lines.
+  separator = tag.span(" ", class: "post-meta-separator", aria: { hidden: true })
+%>
+<%= tag.p(safe_join(entries, separator), class: "post-meta-line") if metadata.any? %>

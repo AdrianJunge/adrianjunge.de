@@ -91,8 +91,23 @@
     "width": 600
   },
   "blog/posts/htb-cpts/cpts-certificate.png": {
+    "full": "variants/blog/posts/htb-cpts/cpts-certificate.webp",
     "height": 932,
-    "src": "variants/blog/posts/htb-cpts/cpts-certificate.webp",
+    "src": "variants/blog/posts/htb-cpts/cpts-certificate-1304.webp",
+    "variants": [
+      {
+        "path": "variants/blog/posts/htb-cpts/cpts-certificate-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/blog/posts/htb-cpts/cpts-certificate-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/blog/posts/htb-cpts/cpts-certificate-1304.webp",
+        "width": 1304
+      }
+    ],
     "width": 1304
   },
   "blog/posts/java-strings/java-string-pool.png": {
@@ -111,8 +126,23 @@
     "width": 638
   },
   "blog/posts/joomla-sqli/publisher-created-by-alias-browser.png": {
+    "full": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser.webp",
     "height": 1214,
-    "src": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser.webp",
+    "src": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser-1387.webp",
+    "variants": [
+      {
+        "path": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/blog/posts/joomla-sqli/publisher-created-by-alias-browser-1387.webp",
+        "width": 1387
+      }
+    ],
     "width": 1387
   },
   "ctf/categories/crypto.png": {
@@ -426,13 +456,39 @@
     "width": 701
   },
   "ctf/writeups/cscg/everyonelovescanteenfood/landing_page.png": {
+    "full": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page.webp",
     "height": 923,
-    "src": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page.webp",
+    "src": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page-1182.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/everyonelovescanteenfood/landing_page-1182.webp",
+        "width": 1182
+      }
+    ],
     "width": 1182
   },
   "ctf/writeups/cscg/everyonelovescanteenfood/sqli.png": {
+    "full": "variants/ctf/writeups/cscg/everyonelovescanteenfood/sqli.webp",
     "height": 252,
-    "src": "variants/ctf/writeups/cscg/everyonelovescanteenfood/sqli.webp",
+    "src": "variants/ctf/writeups/cscg/everyonelovescanteenfood/sqli-1016.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/everyonelovescanteenfood/sqli-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/everyonelovescanteenfood/sqli-1016.webp",
+        "width": 1016
+      }
+    ],
     "width": 1016
   },
   "ctf/writeups/cscg/hoster/flag_requestbin.png": {
@@ -441,8 +497,23 @@
     "width": 681
   },
   "ctf/writeups/cscg/hoster/psauxw.png": {
+    "full": "variants/ctf/writeups/cscg/hoster/psauxw.webp",
     "height": 204,
-    "src": "variants/ctf/writeups/cscg/hoster/psauxw.webp",
+    "src": "variants/ctf/writeups/cscg/hoster/psauxw-1143.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/hoster/psauxw-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/hoster/psauxw-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/hoster/psauxw-1143.webp",
+        "width": 1143
+      }
+    ],
     "width": 1143
   },
   "ctf/writeups/cscg/hoster/pspy.png": {
@@ -451,13 +522,43 @@
     "width": 749
   },
   "ctf/writeups/cscg/kdfdream/casual_dh.png": {
+    "full": "variants/ctf/writeups/cscg/kdfdream/casual_dh.webp",
     "height": 347,
-    "src": "variants/ctf/writeups/cscg/kdfdream/casual_dh.webp",
+    "src": "variants/ctf/writeups/cscg/kdfdream/casual_dh-1296.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/casual_dh-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/casual_dh-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/casual_dh-1296.webp",
+        "width": 1296
+      }
+    ],
     "width": 1296
   },
   "ctf/writeups/cscg/kdfdream/mitm_dh.png": {
+    "full": "variants/ctf/writeups/cscg/kdfdream/mitm_dh.webp",
     "height": 598,
-    "src": "variants/ctf/writeups/cscg/kdfdream/mitm_dh.webp",
+    "src": "variants/ctf/writeups/cscg/kdfdream/mitm_dh-960.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/mitm_dh-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/mitm_dh-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/kdfdream/mitm_dh-1462.webp",
+        "width": 1462
+      }
+    ],
     "width": 1462
   },
   "ctf/writeups/cscg/photoeditor/flag_pastebin.png": {
@@ -466,78 +567,287 @@
     "width": 750
   },
   "ctf/writeups/cscg/photoeditor/rick.png": {
+    "full": "variants/ctf/writeups/cscg/photoeditor/rick.webp",
     "height": 672,
-    "src": "variants/ctf/writeups/cscg/photoeditor/rick.webp",
+    "src": "variants/ctf/writeups/cscg/photoeditor/rick-1028.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/photoeditor/rick-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/photoeditor/rick-1028.webp",
+        "width": 1028
+      }
+    ],
     "width": 1028
   },
   "ctf/writeups/cscg/vidplow/add_category.png": {
+    "full": "variants/ctf/writeups/cscg/vidplow/add_category.webp",
     "height": 197,
-    "src": "variants/ctf/writeups/cscg/vidplow/add_category.webp",
+    "src": "variants/ctf/writeups/cscg/vidplow/add_category-882.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/add_category-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/add_category-882.webp",
+        "width": 882
+      }
+    ],
     "width": 882
   },
   "ctf/writeups/cscg/vidplow/error.png": {
+    "full": "variants/ctf/writeups/cscg/vidplow/error.webp",
     "height": 79,
-    "src": "variants/ctf/writeups/cscg/vidplow/error.webp",
+    "src": "variants/ctf/writeups/cscg/vidplow/error-878.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/error-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/error-878.webp",
+        "width": 878
+      }
+    ],
     "width": 878
   },
   "ctf/writeups/cscg/vidplow/movie.png": {
+    "full": "variants/ctf/writeups/cscg/vidplow/movie.webp",
     "height": 371,
-    "src": "variants/ctf/writeups/cscg/vidplow/movie.webp",
+    "src": "variants/ctf/writeups/cscg/vidplow/movie-1440.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/movie-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/movie-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/movie-1440.webp",
+        "width": 1440
+      },
+      {
+        "path": "variants/ctf/writeups/cscg/vidplow/movie-1826.webp",
+        "width": 1826
+      }
+    ],
     "width": 1826
   },
   "ctf/writeups/dhm/dhmtv/landing_page.png": {
+    "full": "variants/ctf/writeups/dhm/dhmtv/landing_page.webp",
     "height": 1282,
-    "src": "variants/ctf/writeups/dhm/dhmtv/landing_page.webp",
+    "src": "variants/ctf/writeups/dhm/dhmtv/landing_page-1440.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page-1440.webp",
+        "width": 1440
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page-1920.webp",
+        "width": 1920
+      }
+    ],
     "width": 2481
   },
   "ctf/writeups/dhm/dhmtv/landing_page_unavailable.png": {
+    "full": "ctf/writeups/dhm/dhmtv/landing_page_unavailable.png",
     "height": 1277,
-    "src": "ctf/writeups/dhm/dhmtv/landing_page_unavailable.png",
+    "src": "variants/ctf/writeups/dhm/dhmtv/landing_page_unavailable-1440.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page_unavailable-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page_unavailable-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page_unavailable-1440.webp",
+        "width": 1440
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/dhmtv/landing_page_unavailable-1920.webp",
+        "width": 1920
+      }
+    ],
     "width": 2467
   },
   "ctf/writeups/dhm/proxyfoo/h2c_upgrade.png": {
+    "full": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade.webp",
     "height": 1070,
-    "src": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade.webp",
+    "src": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade-960.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/dhm/proxyfoo/h2c_upgrade-1470.webp",
+        "width": 1470
+      }
+    ],
     "width": 1470
   },
   "ctf/writeups/dvctf/tarboom/flag.png": {
+    "full": "variants/ctf/writeups/dvctf/tarboom/flag.webp",
     "height": 557,
-    "src": "variants/ctf/writeups/dvctf/tarboom/flag.webp",
+    "src": "variants/ctf/writeups/dvctf/tarboom/flag-885.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/flag-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/flag-885.webp",
+        "width": 885
+      }
+    ],
     "width": 885
   },
   "ctf/writeups/dvctf/tarboom/landing.png": {
+    "full": "variants/ctf/writeups/dvctf/tarboom/landing.webp",
     "height": 518,
-    "src": "variants/ctf/writeups/dvctf/tarboom/landing.webp",
+    "src": "variants/ctf/writeups/dvctf/tarboom/landing-878.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/landing-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/landing-878.webp",
+        "width": 878
+      }
+    ],
     "width": 878
   },
   "ctf/writeups/dvctf/tarboom/normal_upload.png": {
+    "full": "variants/ctf/writeups/dvctf/tarboom/normal_upload.webp",
     "height": 690,
-    "src": "variants/ctf/writeups/dvctf/tarboom/normal_upload.webp",
+    "src": "variants/ctf/writeups/dvctf/tarboom/normal_upload-881.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/normal_upload-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/normal_upload-881.webp",
+        "width": 881
+      }
+    ],
     "width": 881
   },
   "ctf/writeups/dvctf/tarboom/rce.png": {
+    "full": "variants/ctf/writeups/dvctf/tarboom/rce.webp",
     "height": 701,
-    "src": "variants/ctf/writeups/dvctf/tarboom/rce.webp",
+    "src": "variants/ctf/writeups/dvctf/tarboom/rce-883.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/rce-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/dvctf/tarboom/rce-883.webp",
+        "width": 883
+      }
+    ],
     "width": 883
   },
   "ctf/writeups/ehax/cashmemo/binja_edit.png": {
+    "full": "variants/ctf/writeups/ehax/cashmemo/binja_edit.webp",
     "height": 568,
-    "src": "variants/ctf/writeups/ehax/cashmemo/binja_edit.webp",
+    "src": "variants/ctf/writeups/ehax/cashmemo/binja_edit-1338.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/binja_edit-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/binja_edit-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/binja_edit-1338.webp",
+        "width": 1338
+      }
+    ],
     "width": 1338
   },
   "ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache.png": {
+    "full": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache.webp",
     "height": 266,
-    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache.webp",
+    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache-1405.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_tcache-1405.webp",
+        "width": 1405
+      }
+    ],
     "width": 1405
   },
   "ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin.png": {
+    "full": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin.webp",
     "height": 243,
-    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin.webp",
+    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin-1358.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_heapleak_unsortedbin-1358.webp",
+        "width": 1358
+      }
+    ],
     "width": 1358
   },
   "ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning.png": {
+    "full": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning.webp",
     "height": 696,
-    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning.webp",
+    "src": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning-1190.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/cashmemo/gdb_tcache_poisoning-1190.webp",
+        "width": 1190
+      }
+    ],
     "width": 1190
   },
   "ctf/writeups/ehax/fantasticdoom/binja.png": {
@@ -546,13 +856,51 @@
     "width": 735
   },
   "ctf/writeups/ehax/fantasticdoom/checksec.png": {
+    "full": "variants/ctf/writeups/ehax/fantasticdoom/checksec.webp",
     "height": 80,
-    "src": "variants/ctf/writeups/ehax/fantasticdoom/checksec.webp",
+    "src": "variants/ctf/writeups/ehax/fantasticdoom/checksec-1440.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/checksec-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/checksec-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/checksec-1440.webp",
+        "width": 1440
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/checksec-1889.webp",
+        "width": 1889
+      }
+    ],
     "width": 1889
   },
   "ctf/writeups/ehax/fantasticdoom/cli.png": {
+    "full": "variants/ctf/writeups/ehax/fantasticdoom/cli.webp",
     "height": 363,
-    "src": "variants/ctf/writeups/ehax/fantasticdoom/cli.webp",
+    "src": "variants/ctf/writeups/ehax/fantasticdoom/cli-1440.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/cli-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/cli-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/cli-1440.webp",
+        "width": 1440
+      },
+      {
+        "path": "variants/ctf/writeups/ehax/fantasticdoom/cli-1920.webp",
+        "width": 1920
+      }
+    ],
     "width": 3810
   },
   "ctf/writeups/fcsc/corsplayground/corsplayground.png": {
@@ -561,23 +909,71 @@
     "width": 446
   },
   "ctf/writeups/gpnctf/scanwich-station/01-home-page.png": {
+    "full": "variants/ctf/writeups/gpnctf/scanwich-station/01-home-page.webp",
     "height": 669,
-    "src": "variants/ctf/writeups/gpnctf/scanwich-station/01-home-page.webp",
+    "src": "variants/ctf/writeups/gpnctf/scanwich-station/01-home-page-808.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/01-home-page-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/01-home-page-808.webp",
+        "width": 808
+      }
+    ],
     "width": 808
   },
   "ctf/writeups/gpnctf/scanwich-station/02-image-before-libc.png": {
+    "full": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc.webp",
     "height": 405,
-    "src": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc.webp",
+    "src": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc-1079.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/02-image-before-libc-1079.webp",
+        "width": 1079
+      }
+    ],
     "width": 1079
   },
   "ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc.png": {
+    "full": "variants/ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc.webp",
     "height": 409,
-    "src": "variants/ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc.webp",
+    "src": "variants/ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc-969.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/03-pattern-before-libc-969.webp",
+        "width": 969
+      }
+    ],
     "width": 969
   },
   "ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap.png": {
+    "full": "variants/ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap.webp",
     "height": 531,
-    "src": "variants/ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap.webp",
+    "src": "variants/ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap-972.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/gpnctf/scanwich-station/04-oversized-munmap-972.webp",
+        "width": 972
+      }
+    ],
     "width": 972
   },
   "ctf/writeups/gpnctf/smileatme/create_note.png": {
@@ -586,13 +982,35 @@
     "width": 686
   },
   "ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget.png": {
+    "full": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget.webp",
     "height": 544,
-    "src": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget.webp",
+    "src": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget-1032.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-into-one-gadget-1032.webp",
+        "width": 1032
+      }
+    ],
     "width": 1032
   },
   "ctf/writeups/kitctf/xmalloc/fake-chunk-in-got.png": {
+    "full": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got.webp",
     "height": 674,
-    "src": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got.webp",
+    "src": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-996.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/fake-chunk-in-got-996.webp",
+        "width": 996
+      }
+    ],
     "width": 996
   },
   "ctf/writeups/kitctf/xmalloc/first-overflow-state-get-cookie.png": {
@@ -606,48 +1024,175 @@
     "width": 776
   },
   "ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got.png": {
+    "full": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got.webp",
     "height": 761,
-    "src": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got.webp",
+    "src": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got-970.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-reach-in-got-970.webp",
+        "width": 970
+      }
+    ],
     "width": 970
   },
   "ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks.png": {
+    "full": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks.webp",
     "height": 1190,
-    "src": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks.webp",
+    "src": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-1439.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/kitctf/xmalloc/new-chain-freed-small-chunks-1439.webp",
+        "width": 1439
+      }
+    ],
     "width": 1439
   },
   "ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer.png": {
+    "full": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer.webp",
     "height": 241,
-    "src": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer.webp",
+    "src": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer-1149.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/lactf/gamedev/gdb_libc_leak_pointer-1149.webp",
+        "width": 1149
+      }
+    ],
     "width": 1149
   },
   "ctf/writeups/sekaictf/fancyweb/landing.png": {
+    "full": "variants/ctf/writeups/sekaictf/fancyweb/landing.webp",
     "height": 631,
-    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing.webp",
+    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing-1398.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing-1398.webp",
+        "width": 1398
+      }
+    ],
     "width": 1398
   },
   "ctf/writeups/sekaictf/fancyweb/landing_2.png": {
+    "full": "variants/ctf/writeups/sekaictf/fancyweb/landing_2.webp",
     "height": 651,
-    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing_2.webp",
+    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing_2-1396.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_2-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_2-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_2-1396.webp",
+        "width": 1396
+      }
+    ],
     "width": 1396
   },
   "ctf/writeups/sekaictf/fancyweb/landing_test_payload.png": {
+    "full": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload.webp",
     "height": 316,
-    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload.webp",
+    "src": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload-960.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/fancyweb/landing_test_payload-1597.webp",
+        "width": 1597
+      }
+    ],
     "width": 1597
   },
   "ctf/writeups/sekaictf/myflaskapp/miku_chat.png": {
+    "full": "variants/ctf/writeups/sekaictf/myflaskapp/miku_chat.webp",
     "height": 365,
-    "src": "variants/ctf/writeups/sekaictf/myflaskapp/miku_chat.webp",
+    "src": "variants/ctf/writeups/sekaictf/myflaskapp/miku_chat-897.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/sekaictf/myflaskapp/miku_chat-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/sekaictf/myflaskapp/miku_chat-897.webp",
+        "width": 897
+      }
+    ],
     "width": 897
   },
   "ctf/writeups/smileyctf/leaf/landing_page.png": {
+    "full": "variants/ctf/writeups/smileyctf/leaf/landing_page.webp",
     "height": 737,
-    "src": "variants/ctf/writeups/smileyctf/leaf/landing_page.webp",
+    "src": "variants/ctf/writeups/smileyctf/leaf/landing_page-1181.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/smileyctf/leaf/landing_page-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/smileyctf/leaf/landing_page-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/smileyctf/leaf/landing_page-1181.webp",
+        "width": 1181
+      }
+    ],
     "width": 1181
   },
   "ctf/writeups/umdctf/aminecraftmovie/accountoverview.png": {
+    "full": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview.webp",
     "height": 352,
-    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview.webp",
+    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview-1153.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/accountoverview-1153.webp",
+        "width": 1153
+      }
+    ],
     "width": 1153
   },
   "ctf/writeups/umdctf/aminecraftmovie/adminliked.png": {
@@ -656,8 +1201,19 @@
     "width": 585
   },
   "ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber.png": {
+    "full": "variants/ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber.webp",
     "height": 347,
-    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber.webp",
+    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber-962.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/domclobberedsessionnumber-962.webp",
+        "width": 962
+      }
+    ],
     "width": 962
   },
   "ctf/writeups/umdctf/aminecraftmovie/flag.png": {
@@ -666,8 +1222,23 @@
     "width": 514
   },
   "ctf/writeups/umdctf/aminecraftmovie/landingoverview.png": {
+    "full": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview.webp",
     "height": 684,
-    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview.webp",
+    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview-1167.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview-960.webp",
+        "width": 960
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/landingoverview-1167.webp",
+        "width": 1167
+      }
+    ],
     "width": 1167
   },
   "ctf/writeups/umdctf/aminecraftmovie/posttesting.png": {
@@ -676,8 +1247,19 @@
     "width": 611
   },
   "ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost.png": {
+    "full": "variants/ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost.webp",
     "height": 346,
-    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost.webp",
+    "src": "variants/ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost-917.webp",
+    "variants": [
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost-640.webp",
+        "width": 640
+      },
+      {
+        "path": "variants/ctf/writeups/umdctf/aminecraftmovie/sessionnumberinlikingpost-917.webp",
+        "width": 917
+      }
+    ],
     "width": 917
   },
   "ctf/writeups/umdctf/aminecraftmovie/xsstest.png": {
@@ -871,6 +1453,126 @@
       }
     ],
     "width": 384
+  },
+  "social/blog/climbing-stairs.png": {
+    "height": 630,
+    "src": "social/blog/climbing-stairs.png",
+    "width": 1200
+  },
+  "social/blog/htb-cpts.png": {
+    "height": 630,
+    "src": "social/blog/htb-cpts.png",
+    "width": 1200
+  },
+  "social/blog/java-strings.png": {
+    "height": 630,
+    "src": "social/blog/java-strings.png",
+    "width": 1200
+  },
+  "social/blog/joomla-sqli.png": {
+    "height": 630,
+    "src": "social/blog/joomla-sqli.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/air-smeller.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/air-smeller.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/everyone-loves-canteen-food.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/everyone-loves-canteen-food.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/hoster.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/hoster.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/kdf-dream.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/kdf-dream.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/photoeditor.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/photoeditor.png",
+    "width": 1200
+  },
+  "social/ctf/cscg/vidplow.png": {
+    "height": 630,
+    "src": "social/ctf/cscg/vidplow.png",
+    "width": 1200
+  },
+  "social/ctf/dhm/dhm-tv.png": {
+    "height": 630,
+    "src": "social/ctf/dhm/dhm-tv.png",
+    "width": 1200
+  },
+  "social/ctf/dhm/proxy-foo.png": {
+    "height": 630,
+    "src": "social/ctf/dhm/proxy-foo.png",
+    "width": 1200
+  },
+  "social/ctf/dvctf/tar-boom.png": {
+    "height": 630,
+    "src": "social/ctf/dvctf/tar-boom.png",
+    "width": 1200
+  },
+  "social/ctf/ehax/cash-memo.png": {
+    "height": 630,
+    "src": "social/ctf/ehax/cash-memo.png",
+    "width": 1200
+  },
+  "social/ctf/ehax/fantastic-doom.png": {
+    "height": 630,
+    "src": "social/ctf/ehax/fantastic-doom.png",
+    "width": 1200
+  },
+  "social/ctf/fcsc/cors-playground.png": {
+    "height": 630,
+    "src": "social/ctf/fcsc/cors-playground.png",
+    "width": 1200
+  },
+  "social/ctf/gpnctf/scanwich-station.png": {
+    "height": 630,
+    "src": "social/ctf/gpnctf/scanwich-station.png",
+    "width": 1200
+  },
+  "social/ctf/gpnctf/smile-at-me.png": {
+    "height": 630,
+    "src": "social/ctf/gpnctf/smile-at-me.png",
+    "width": 1200
+  },
+  "social/ctf/kitctf/xmalloc.png": {
+    "height": 630,
+    "src": "social/ctf/kitctf/xmalloc.png",
+    "width": 1200
+  },
+  "social/ctf/lactf/gamedev.png": {
+    "height": 630,
+    "src": "social/ctf/lactf/gamedev.png",
+    "width": 1200
+  },
+  "social/ctf/sekaictf/fancy-web.png": {
+    "height": 630,
+    "src": "social/ctf/sekaictf/fancy-web.png",
+    "width": 1200
+  },
+  "social/ctf/sekaictf/my-flask-app.png": {
+    "height": 630,
+    "src": "social/ctf/sekaictf/my-flask-app.png",
+    "width": 1200
+  },
+  "social/ctf/smileyctf/leaf.png": {
+    "height": 630,
+    "src": "social/ctf/smileyctf/leaf.png",
+    "width": 1200
+  },
+  "social/ctf/umdctf/a-minecraft-movie.png": {
+    "height": 630,
+    "src": "social/ctf/umdctf/a-minecraft-movie.png",
+    "width": 1200
   },
   "task-bar/about.svg": {
     "height": 512,

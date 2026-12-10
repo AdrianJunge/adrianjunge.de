@@ -5,10 +5,9 @@ class SiteSearchPassages
   SEPARATE_CLASSES = %w[
     aboutme-card-tag aboutme-card-summary aboutme-card-kicker aboutme-card-reading-time
     aboutme-timeline-title aboutme-timeline-summary aboutme-timeline-event-link
-    code-line post-meta-item blog-post-author-link blog-post-author-name
-    writeup-hints-title writeup-hints-count
+    code-line post-meta-item content-card-fact blog-post-author-link blog-post-author-name
   ].freeze
-  EXCLUDED = "script, style, svg, button, textarea, [hidden], [aria-hidden='true'], .copy-status, .sr-only, .visually-hidden, .aboutme-card-link-label".freeze
+  EXCLUDED = "script, style, svg, button, textarea, [hidden]:not([hidden='until-found']), [aria-hidden='true'], .copy-status, .sr-only, .visually-hidden, .aboutme-card-link-label".freeze
   CONTEXT_EXCLUDED = EXCLUDED.split(", ").reject { |selector| selector == "button" }.join(", ").freeze
 
   def self.extract(root, include_controls: false)

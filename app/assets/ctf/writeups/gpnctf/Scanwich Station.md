@@ -10,7 +10,7 @@ categories:
     - web
 difficulty: Hard
 ctf_year: 2026
-event_url: https://gpn24.ctf.kitctf.de/
+event_url: https://ctftime.org/event/3041/
 challengefiles: scanwich-station
 solves: 5
 points: 405

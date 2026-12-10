@@ -211,7 +211,8 @@ class ContentFiltersTest < ApplicationSystemTestCase
     assert_selector ".content-filter-tag-group-label", text: "SEVERITY"
     assert_selector ".content-filter-tag-group-label", text: "CTF COMPETITIONS"
     assert_selector ".content-filter-tag-group-label", text: "REPOSITORIES"
-    assert_selector ".content-filter-tag-group-label", text: "CVES"
+    assert_no_selector ".content-filter-tag-group-label", text: "CVES", visible: :all
+    assert_no_selector ".content-filter-panel [data-filter-tag^='CVE-']", visible: :all
     assert_selector ".content-filter-tag-group-label", text: "CWES"
     assert_selector ".content-filter-tag-group-label", text: "CATEGORIES"
     assert_selector ".content-filter-tag-group-label", text: "TOPICS, PROJECTS, AND SOURCES"
@@ -230,8 +231,6 @@ class ContentFiltersTest < ApplicationSystemTestCase
       rendered_repositories = all("[data-filter-tag]").map { |chip| chip["data-filter-tag"] }.sort
       assert_equal timeline_repository_tags.sort, rendered_repositories
     end
-    assert_selector ".content-filter-panel .filter-chip.cve-badge-filter",
-                    text: /^#{Regexp.escape(cve_case[:label])}$/
     assert_selector ".content-filter-panel .filter-chip.cwe-badge-filter",
                     text: /^#{Regexp.escape(cwe_case[:label])}$/
     timeline_items.filter_map { |item| item[:label] }.uniq.each do |label|
@@ -297,8 +296,8 @@ class ContentFiltersTest < ApplicationSystemTestCase
     assert_timeline_year_counts_match_visible_cards
 
     find("[data-filter-reset='timeline']").click
-    find(".content-filter-panel .cve-badge-filter", text: /^#{Regexp.escape(cve_case[:label])}$/).click
-    assert_selector ".content-filter-panel .cve-badge-filter.is-active", text: cve_case[:label]
+    # A CVE has no filter chip of its own; typing its identifier finds its card.
+    find("[data-filter-search='timeline']").fill_in(with: cve_case[:label])
     assert_no_selector ".timeline-tags .cve-badge[data-filter-tag], .timeline-tags .cve-badge[aria-pressed]"
     assert_selector "[data-filter-count='timeline']", text: filter_count_text(cve_case[:items].length, total_items, separator: "of")
     assert_hidden_timeline_item cve_case[:items]

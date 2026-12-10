@@ -43,7 +43,6 @@ module SiteProfile
   def origin = ORIGIN
   def feed_title = FEED_TITLE
   def email = EMAIL
-  def email_url = "mailto:#{email}"
   def encoded_email = [ email ].pack("m0")
   def readable_email = email.gsub("@", " [at] ").gsub(".", " [dot] ")
   def pgp_path = PGP_PATH

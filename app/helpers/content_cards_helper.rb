@@ -9,6 +9,8 @@ module ContentCardsHelper
     if item[:authored_challenge].present?
       tags << { label: item[:authored_challenge][:label], tag_value: AuthoredChallenge::FILTER_LABEL, authored: true, class_name: "authored-challenge-badge-timeline" }
     end
+    # A batch lists its CVEs below; its pills summarize severities and weaknesses.
+    visible_tags = visible_tags.reject { |tag| ContentVulnerabilityTag.cve?(tag) } if item[:batch].present?
     tags.concat(ContentVulnerabilityTag.cve_first(visible_tags).first(6).map do |value|
       group = ContentTagTaxonomy.group_for(value)
       {
@@ -49,7 +51,7 @@ module ContentCardsHelper
     when "blog" then { url: blog_path, icon: "task-bar/blog.svg", kind: "blog", label: "Browse blog posts" }
     when "writeup" then { url: ctf_path, icon: "task-bar/flag.svg", kind: "ctf", label: "Browse CTF writeups" }
     end
-    accessible_title = if item[:kind] == "cve"
+    accessible_title = if item[:kind] == "cve" && item[:batch].blank?
       ContentVulnerabilityTag.card_label(item[:title], tags: item[:tags], subtitle: item[:description])
     else
       item[:title]
@@ -59,7 +61,7 @@ module ContentCardsHelper
       variant: :timeline, url: item[:link], media_html: media_html, media: media,
       title: item[:title], tags: ContentVulnerabilityTag.cve_first(tags), filter_scope: "timeline",
       description: item[:description], reading_time: item[:reading_time_label],
-      section_link: section_link, aria_label: "Open #{accessible_title}"
+      section_link: section_link, aria_label: "Open #{accessible_title}", batch: item[:batch]
     )
   end
 end

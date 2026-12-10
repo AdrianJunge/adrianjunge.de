@@ -9,7 +9,9 @@ export async function measureInteractions(base, reportDirectory) {
   const report = { conditions: 'Local production, desktop Chromium, unthrottled; five samples per size. Synthetic data uses the real filter module; timings are trends, not pass/fail thresholds.', filters: [] };
   try {
     for (const size of [100, 500, 1000]) {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      // The site's Content-Security-Policy allows no inline script but the import
+      // map's, so the synthetic setup below is let through for this page only.
+      const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, bypassCSP: true });
       const page = await context.newPage();
       await page.route('**/timeline', async route => {
         const response = await route.fetch();
@@ -73,14 +75,19 @@ export async function measureInteractions(base, reportDirectory) {
     await page.locator('dialog[open] .site-search-results a[href^="/blog/java-strings"]').first().waitFor();
     report.search = { cold_open_to_result_ms: performance.now() - start, resources: await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /site_search|\/search\/index\.json/.test(entry.name)).map(entry => ({ url: new URL(entry.name).pathname, transfer_bytes: entry.transferSize, duration_ms: entry.duration }))) };
     await context.close();
-    // Math rendering is an optional external dependency. A budget run must not
-    // appear healthy merely because the expensive renderer failed to load.
+    // Equations are typeset when the site is built and arrive as SVG in the page.
+    // A budget run must not appear healthy because they are missing, nor may
+    // the page download a math renderer after all.
     const math = await browser.newPage();
-    await math.goto(new URL('/blog/climbing-stairs', base).href);
-    await math.locator('.markdown-content[data-math-state="ready"] mjx-container').first().waitFor({ timeout: 30000 });
-    report.math = { rendered: true };
+    await math.goto(new URL('/blog/climbing-stairs', base).href, { waitUntil: 'load' });
+    // An equation that also has versions for narrow screens shows one of them at a time.
+    const equations = math.locator('.markdown-content mjx-container > svg:visible');
+    await equations.first().waitFor({ timeout: 30000 });
+    const renderers = await math.evaluate(() => performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname).filter(pathname => /mathjax|katex/i.test(pathname)));
+    if (renderers.length) throw new Error(`Equations are prerendered, yet the page loaded ${renderers.join(', ')}`);
+    report.math = { rendered: true, equations: await equations.count(), client_renderer: false };
     const illustrated = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await illustrated.goto(new URL('/ctf/umdctf/A%20Minecraft%20Movie', base).href);
+    await illustrated.goto(new URL('/ctf/umdctf/a-minecraft-movie', base).href);
     const images = illustrated.locator('main.article-page img');
     const imageCount = await images.count();
     if (!imageCount || imageCount > 100) throw new Error('Unexpected image-heavy fixture size');

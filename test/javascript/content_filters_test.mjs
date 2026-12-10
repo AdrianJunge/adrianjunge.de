@@ -12,10 +12,24 @@ test('search normalization removes accents and punctuation', () => {
   assert.deepEqual(filters.normalizeSearchWords('Café / CVE-2099'), [ 'cafe', 'cve', '2099' ]);
 });
 
-test('ordered character matching supports fuzzy terms without reordering', () => {
-  assert.equal(filters.orderedCharacterMatch('prvlg', 'privilege'), true);
-  assert.equal(filters.orderedCharacterMatch('pglvr', 'privilege'), false);
-  assert.equal(filters.orderedCharacterMatch('', 'anything'), true);
+test('a typed word matches word starts, longer words inside a word, and single typos, but not scattered letters', () => {
+  assert.equal(filters.searchTermMatches('priv', 'privilege'), true);
+  assert.equal(filters.searchTermMatches('rce', 'rce'), true);
+  for (const word of [ 'resource', 'experience', 'firedancer', 'practice', 'service' ]) {
+    assert.equal(filters.searchTermMatches('rce', word), false, word);
+  }
+  for (const word of [ 'combinatorics', 'escalation', 'localhost', 'minecraft' ]) {
+    assert.equal(filters.searchTermMatches('cat', word), false, word);
+  }
+  assert.equal(filters.searchTermMatches('prvlg', 'privilege'), false);
+  assert.equal(filters.searchTermMatches('script', 'javascript'), true);
+  assert.equal(filters.searchTermMatches('sql', 'mysql'), false);
+  assert.equal(filters.searchTermMatches('algoritms', 'algorithms'), true);
+  assert.equal(filters.searchTermMatches('algortihms', 'algorithms'), true);
+  assert.equal(filters.searchTermMatches('algorithmsx', 'algorithms'), true);
+  assert.equal(filters.searchTermMatches('algoxxthms', 'algorithms'), false);
+  assert.equal(filters.searchTermMatches('heep', 'heap'), false);
+  assert.equal(filters.searchTermMatches('', 'anything'), true);
 });
 
 test('search matches every query term against text, tag words, or compact tags', () => {
@@ -24,7 +38,8 @@ test('search matches every query term against text, tag words, or compact tags',
     [ 'Privilege Escalation', 'Web' ]
   );
 
-  assert.equal(filters.matchesSearchQuery('cafe prvlg', terms), true);
+  assert.equal(filters.matchesSearchQuery('cafe priv', terms), true);
+  assert.equal(filters.matchesSearchQuery('cafe prvlg', terms), false);
   assert.equal(filters.matchesSearchQuery('privilegeescalation', terms), true);
   assert.equal(filters.matchesSearchQuery('crypto', terms), false);
 });

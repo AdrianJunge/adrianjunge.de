@@ -29,15 +29,36 @@ module ApplicationHelper
   end
 
   def parent_path
-    current_path = request.path
-    return nil if current_path == "/" || current_path == ""
-    current_path = current_path.chomp("/")
+    current_path = request.path.chomp("/")
+    return nil if current_path.blank?
+
     parent = File.dirname(current_path)
-    parent = "/" if parent == "."
+    # An unknown nested path has no page above it either: climb to one that exists.
+    parent = File.dirname(parent) until parent == "/" || @error_content.nil? || navigable_path?(parent)
     parent
+  end
+
+  # CSP sources for the inline scripts javascript_importmap_tags emits: the import
+  # map (index 0) and the entry import, which must stay inline to run after it.
+  def importmap_csp_sources
+    [ Rails.application.importmap.to_json(resolver: self), %(import "application") ].map do |script|
+      "'sha256-#{Digest::SHA256.base64digest(script)}'"
+    end
   end
 
   def article_parent_label
     @ctf_name.present? ? "#{@ctf_name} writeups" : "All blog posts"
+  end
+
+  private
+
+  def navigable_path?(path)
+    route = Rails.application.routes.recognize_path(path)
+    return false if route[:controller] == "errors"
+    return content_repository.ctf_event(route[:which]).present? if route.values_at(:controller, :action) == %w[ctf which]
+
+    true
+  rescue ActionController::RoutingError
+    false
   end
 end

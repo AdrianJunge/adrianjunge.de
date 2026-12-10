@@ -3,7 +3,7 @@
 
 # This Dockerfile is designed for production, not development:
 # docker build -t adrian_junge .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name adrian_junge adrian_junge
+# docker run -d -p 80:80 --name adrian_junge adrian_junge
 
 ARG RUBY_VERSION=4.0.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
@@ -34,7 +34,7 @@ COPY . .
 
 RUN bundle exec bootsnap precompile app/ lib/
 
-RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile && \
+RUN ./bin/rails assets:precompile && \
     rm -rf /rails/tmp/cache /rails/tmp/stylesheets
 
 FROM base

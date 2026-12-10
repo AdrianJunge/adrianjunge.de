@@ -22,7 +22,7 @@ class ResourceBrowserCompatibilityTest < ActionDispatch::IntegrationTest
 
   test "an older browser can fetch catalogued CTF resources" do
     repository = fixture_content_repository
-    post = repository.ctf_post("democtf", "Space Writeup")
+    post = repository.ctf_post("democtf", "space-writeup")
     with_stubbed_content_repository(repository) do
       %i[challenge writeup].each do |kind|
         asset = repository.ctf_asset_for(post, kind)
@@ -34,11 +34,10 @@ class ResourceBrowserCompatibilityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "HTML retains the modern browser policy independently of resources" do
-    get root_path, headers: { "User-Agent" => OLD_SAFARI }
-    assert_response :not_acceptable
-
-    get blog_path
-    assert_response :success
+  test "an older browser receives the pages instead of an unsupported-browser error" do
+    [ root_path, blog_path, "/blog/java-strings" ].each do |path|
+      get path, headers: { "User-Agent" => OLD_SAFARI }
+      assert_response :success, "expected #{path} to be readable in an older browser"
+    end
   end
 end

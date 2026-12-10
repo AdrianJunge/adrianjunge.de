@@ -10,7 +10,7 @@ class FeedsControllerTest < ActionDispatch::IntegrationTest
     assert_empty document.errors
     assert_equal "adrianjunge.de", document.at_xpath("/rss/channel/title").text
     assert_equal expected_feed_urls, document.xpath("/rss/channel/item/link").map(&:text)
-    assert_equal expected_feed_sources, document.xpath("/rss/channel/item/category").map(&:text)
+    assert_equal expected_feed_categories.flatten, document.xpath("/rss/channel/item/category").map(&:text)
     assert_not_includes response.body, "%2520"
   end
 
@@ -37,7 +37,7 @@ class FeedsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "adrianjunge.de", document.at_xpath("/atom:feed/atom:title", namespace).text
     assert_equal expected_feed_urls,
                  document.xpath("/atom:feed/atom:entry/atom:link[@rel='alternate']", namespace).map { |node| node["href"] }
-    assert_equal expected_feed_sources,
+    assert_equal expected_feed_categories.flatten,
                  document.xpath("/atom:feed/atom:entry/atom:category", namespace).map { |node| node["term"] }
     assert_not_includes response.body, "%2520"
   end
@@ -52,8 +52,51 @@ class FeedsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "adrianjunge.de", feed["title"]
     assert_equal feed_json_url, feed["feed_url"]
     assert_equal expected_feed_urls, feed["items"].map { |item| item["url"] }
-    assert_equal expected_feed_sources.map { |source| [ source ] }, feed["items"].map { |item| item["tags"] }
+    assert_equal expected_feed_categories, feed["items"].map { |item| item["tags"] }
     assert_not_includes response.body, "%2520"
+  end
+
+  test "entries carry the whole article as portable HTML beside a plain summary" do
+    repository = fixture_content_repository
+    with_stubbed_content_repository(repository) do
+      get feed_json_path
+      entries = JSON.parse(response.body).fetch("items")
+      entry = entries.find { |item| item["url"].end_with?("/ctf/democtf/space-writeup") }
+
+      assert_equal repository.ctf_post("democtf", "space-writeup")[:summary], entry.fetch("summary")
+      content = Nokogiri::HTML.fragment(entry.fetch("content_html"))
+      assert_operator content.text.squish.length, :>, entry["summary"].length
+      assert_empty content.css("button, script, style, [class], [style], [hidden], [id]")
+      assert content.css("a[href], img[src]").all? { |node| (node["href"] || node["src"]).match?(%r{\A(?:https?:|mailto:)}) }, "feed addresses must be absolute"
+
+      get feed_path
+      document = Nokogiri::XML(response.body)
+      item = document.xpath("/rss/channel/item").find { |node| node.at_xpath("link").text.end_with?("/ctf/democtf/space-writeup") }
+      assert_equal entry["summary"], item.at_xpath("description").text
+      assert_equal entry["content_html"], item.at_xpath("content:encoded", "content" => "http://purl.org/rss/1.0/modules/content/").text.strip
+
+      get feed_path(format: :atom)
+      atom = Nokogiri::XML(response.body)
+      atom.remove_namespaces!
+      atom_entry = atom.xpath("/feed/entry").find { |node| node.at_xpath("link[@rel='alternate']")["href"].end_with?("/ctf/democtf/space-writeup") }
+      assert_equal entry["summary"], atom_entry.at_xpath("summary").text
+      assert_equal entry["content_html"], atom_entry.at_xpath("content[@type='html']").text.strip
+    end
+  end
+
+  test "every entry is identified by the address it is published at" do
+    repository = fixture_content_repository
+    with_stubbed_content_repository(repository) do
+      get feed_json_path
+      items = JSON.parse(response.body).fetch("items")
+
+      assert_includes items.map { |item| item.fetch("url") }, "#{SiteProfile.origin}/ctf/democtf/space-writeup"
+      items.each do |item|
+        assert_equal item.fetch("url"), item.fetch("id")
+        get item.fetch("id").delete_prefix(SiteProfile.origin)
+        assert_response :success
+      end
+    end
   end
 
   test "legacy section feeds return not found" do
@@ -174,7 +217,9 @@ class FeedsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def expected_feed_sources
-    production_content_repository.feed_posts.map { |item| item[:source_label] }
+  def expected_feed_categories
+    production_content_repository.feed_posts.map do |item|
+      [ item[:source_label], *ContentTagTaxonomy.canonical_values(item[:categories]) ].uniq
+    end
   end
 end

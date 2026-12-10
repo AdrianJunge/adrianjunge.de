@@ -11,6 +11,8 @@
         tags: blog_tags,
         section: @blog_category,
         authors: @article_authors,
+        image: article_social_image(@article_post),
+        image_alt: article_social_image_alt(@article_post),
         json_ld: seo_article_schema(
           title: @blog_title,
           description: blog_description,
@@ -18,7 +20,7 @@
           published: @published_time,
           modified: @modified_time,
           tags: blog_tags,
-          image: SeoHelper::DEFAULT_IMAGE,
+          image: article_social_image(@article_post),
           section: @blog_category,
           authors: @article_authors
         ),
@@ -31,8 +33,7 @@
 <% end %>
 
 
-<%= render layout: "shared/article_shell", locals: { headings: @headings, word_total: @blog_info["word_count"], has_math: @has_math } do %>
-    <p class="writeup-year text-white text-center"><%= @blog_category %></p>
+<%= render layout: "shared/article_shell", locals: { headings: @headings, word_total: @blog_info["word_count"] } do %>
     <h1 class="writeup-title text-white text-center"><%= @blog_title %></h1>
     <%= render "shared/post_meta", date: @blog_info["published"], reading_time: @blog_info["reading_time_label"] %>
 
@@ -77,4 +78,6 @@
                previous_item: @previous_post,
                next_item: @next_post,
                include_context: false %>
+
+    <%= render "shared/article_footer", related: @related_posts %>
 <% end %>

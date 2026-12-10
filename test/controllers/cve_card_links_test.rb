@@ -29,7 +29,7 @@ class CveCardLinksTest < ActionDispatch::IntegrationTest
     assert_select "#suitecrm-portal-get-entry-list-sql-injection .severity-badge-high", text: "High"
   end
 
-  test "timeline CVE cards start with record links while the filter panel retains CVE buttons" do
+  test "timeline CVE cards start with record links and the filter panel has no button per CVE" do
     get timeline_path
     assert_response :success
 
@@ -47,7 +47,7 @@ class CveCardLinksTest < ActionDispatch::IntegrationTest
         assert_equal expected_url, tag["href"]
         assert_nil tag["data-filter-tag"]
         assert tag.at_css(".content-tag-chevron[aria-hidden='true']")
-        assert_select ".content-filter-panel button[data-filter-scope='timeline'][data-filter-tag=?]", identifier, 1
+        assert_select ".content-filter-panel button[data-filter-scope='timeline'][data-filter-tag=?]", identifier, 0 if identifier.start_with?("CVE-")
       end
     end
     suitecrm_card = cards.find { |card| card.at_css(".timeline-card-hitbox")["href"] == "/about#suitecrm-portal-get-entry-list-sql-injection" }

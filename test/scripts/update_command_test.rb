@@ -18,10 +18,9 @@ class UpdateCommandTest < ActiveSupport::TestCase
     write_file(".ruby-version", "#{RUBY_VERSION}\n")
     write_file(".bundle/config", "---\nBUNDLE_FROZEN: 'true'\nBUNDLE_DEPLOYMENT: 'true'\nBUNDLE_WITHOUT: 'development:test'\n")
     write_file("package.json", JSON.generate(dependencies: { "runtime-tool" => "1.0.0" }, devDependencies: { "@scope/qa-tool" => "2.0.0" }))
-    write_file("config/mathjax/package.json", JSON.generate(dependencies: { "mathjax" => "4.0.0" }))
     write_file("scripts/images/requirements.txt", REQUIREMENTS)
     [ "node", "npm", "bundle", "python3" ].each { |name| write_stub(File.join(@executables, name)) }
-    [ "bin/rails", "bin/check", "node_modules/.bin/playwright" ].each { |path| write_stub(File.join(@repository, path)) }
+    [ "bin/generate", "bin/check", "node_modules/.bin/playwright" ].each { |path| write_stub(File.join(@repository, path)) }
   end
 
   teardown do
@@ -44,23 +43,20 @@ class UpdateCommandTest < ActiveSupport::TestCase
     assert_includes commands, [ "npm", "install", "--prefix", ".", "--include=dev", "--save-prod", "--save-exact", "runtime-tool@latest" ]
     assert_includes commands, [ "npm", "install", "--prefix", ".", "--include=dev", "--save-dev", "--save-exact", "@scope/qa-tool@latest" ]
     assert_includes commands, [ "npm", "update", "--prefix", ".", "--include=dev", "--save-exact" ]
-    cdn_commands = commands.select { |command| command.include?("config/mathjax") }
-    assert_equal 2, cdn_commands.size
-    assert cdn_commands.all? { |command| command.include?("--package-lock-only") && command.include?("--ignore-scripts") }
-    assert_includes cdn_commands.first, "mathjax@latest"
-    assert_includes cdn_commands.first, "--save-exact"
 
     assert_includes commands, [ "python3", "-m", "venv", ".venv-images" ]
     assert_includes commands, [ "image-python", "-m", "pip", "install", "--upgrade", "--upgrade-strategy", "eager", "Pillow" ]
     assert_equal REQUIREMENTS.sub("12.3.0", "12.4.0"), requirements
+    # One command rebuilds what is derived from the upgraded tools, then everything is checked.
     assert_equal [
       [ "playwright", "install", "chromium", "firefox", "webkit" ],
-      [ "image-python", "scripts/images/export.py", "--font-dir", @fonts ],
-      [ "rails", "tailwindcss:build" ],
+      [ "generate", "--force" ],
       [ "check" ]
-    ], commands.last(4)
-    assert_equal File.join(@repository, ".venv-images/bin/python"), calls.last.dig("env", "IMAGE_PYTHON")
-    assert_equal @fonts, calls.last.dig("env", "IMAGE_FONT_DIR")
+    ], commands.last(3)
+    calls.last(2).each do |call|
+      assert_equal File.join(@repository, ".venv-images/bin/python"), call.dig("env", "IMAGE_PYTHON")
+      assert_equal @fonts, call.dig("env", "IMAGE_FONT_DIR")
+    end
     assert_equal bundle.fetch("env").slice("BUNDLE_FROZEN", "BUNDLE_DEPLOYMENT", "BUNDLE_WITHOUT"), calls.last.fetch("env").slice("BUNDLE_FROZEN", "BUNDLE_DEPLOYMENT", "BUNDLE_WITHOUT")
   end
 
@@ -121,17 +117,17 @@ class UpdateCommandTest < ActiveSupport::TestCase
       refute status.success?, failure.inspect
       assert_includes error, "Update stopped:"
       assert_equal REQUIREMENTS, requirements
-      refute commands.any? { |command| [ "playwright", "rails", "check" ].include?(command.first) }
+      refute commands.any? { |command| [ "playwright", "generate", "check" ].include?(command.first) }
       refute_includes output, "Dependencies upgraded and installed"
     end
   end
 
   test "failed artifact generation prevents checks and a misleading success message" do
-    output, error, status = invoke(failure: [ "image-python", "scripts/images/export.py" ])
+    output, error, status = invoke(failure: [ "generate" ])
     refute status.success?
     assert_includes error, "Update stopped:"
     assert_equal REQUIREMENTS.sub("12.3.0", "12.4.0"), requirements
-    refute commands.any? { |command| [ "rails", "check" ].include?(command.first) }
+    refute commands.any? { |command| command.first == "check" }
     refute_includes output, "Dependencies upgraded and installed"
   end
 

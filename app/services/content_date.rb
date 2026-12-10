@@ -5,6 +5,8 @@ module ContentDate
   EPOCH = Time.utc(1970, 1, 1).freeze
   YEAR = /\A\d{4}\z/
   RANGE = /\A(\d{4})\s*(?:-|–|—)\s*(\d{4})\z/
+  # Between the two ends of a displayed range: "2024 – 2025", "Mar – Apr 2023".
+  RANGE_SEPARATOR = " – ".freeze
   MONTH = /\A\d{4}-\d{2}\z/
   DATE = /\A\d{4}-\d{2}-\d{2}\z/
   TIMESTAMP = /\A\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})\z/
@@ -72,7 +74,7 @@ module ContentDate
     if raw.match?(YEAR)
       raw
     elsif (range = RANGE.match(raw))
-      "#{range[1]}–#{range[2]}"
+      "#{range[1]}#{RANGE_SEPARATOR}#{range[2]}"
     elsif raw.match?(MONTH)
       parsed.strftime("%b %Y")
     else
@@ -86,12 +88,12 @@ module ContentDate
     return unless first && last
 
     if start_value.match?(MONTH) && end_value.match?(MONTH) && first.year == last.year && first.month != last.month
-      "#{first.strftime('%b')}–#{last.strftime('%b %Y')}"
+      "#{first.strftime('%b')}#{RANGE_SEPARATOR}#{last.strftime('%b %Y')}"
     elsif start_value.match?(DATE) && end_value.match?(DATE) && first.year == last.year && first.to_date != last.to_date
       start_format = first.month == last.month ? "%-d" : "%-d %b"
-      "#{first.strftime(start_format)}–#{last.strftime('%-d %b %Y')}"
+      "#{first.strftime(start_format)}#{RANGE_SEPARATOR}#{last.strftime('%-d %b %Y')}"
     else
-      [ display_label(start_value), display_label(end_value) ].uniq.join("–")
+      [ display_label(start_value), display_label(end_value) ].uniq.join(RANGE_SEPARATOR)
     end
   end
 end

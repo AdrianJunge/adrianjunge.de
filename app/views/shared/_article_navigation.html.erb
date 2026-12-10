@@ -4,7 +4,7 @@
 <% navigation_label = lambda do |item|
      title = item[:title].to_s
      context = include_context ? item[:which].presence : nil
-     context.present? ? "#{context.to_s.upcase} - #{title}" : title
+     context.present? ? "#{context} - #{title}" : title
    end %>
 
 <div class="next-previous-writeups flex justify-between my-8">

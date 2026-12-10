@@ -34,38 +34,51 @@
   <%= authors_content %>
   <%= tags_content %>
 
-  <% if card[:description].present? %>
+  <% if card[:description].present? && card[:batch].empty? %>
     <%= content_tag(card[:description_tag], italicize_proper_names(card[:description]), class: card[:description_class]) %>
   <% end %>
 
-  <% if card[:date].present? || card[:reading_time].present? || card[:meta_items].any? %>
-    <span class="<%= card[:date_class] %>">
-      <% if card[:date].present? %>
-        <% if card[:date_datetime].present? %>
-          <time datetime="<%= card[:date_datetime] %>" class="<%= card[:date_text_class] %>"><%= card[:date] %></time>
-        <% else %>
-          <span class="<%= card[:date_text_class] %>"><%= card[:date] %></span>
-        <% end %>
-      <% end %>
-
-      <% if card[:reading_time].present? %>
-        <% if card[:date].present? %>
-          <span class="content-card-meta-separator" aria-hidden="true">·</span>
-        <% end %>
-        <span class="<%= card[:reading_time_class] %>"><%= card[:reading_time] %></span>
-      <% end %>
-
-      <% card[:meta_items].each_with_index do |meta_item, index| %>
-        <% if card[:date].present? || card[:reading_time].present? || index.positive? %>
-          <span class="content-card-meta-separator" aria-hidden="true">·</span>
-        <% end %>
-        <span class="<%= meta_item[:class_name] %>"><%= meta_item[:label] %></span>
-      <% end %>
-    </span>
-  <% end %>
+  <%
+    facts = []
+    if card[:date].present?
+      date_options = { class: [ card[:date_text_class], "content-card-fact" ] }
+      facts << (card[:date_datetime].present? ? tag.time(card[:date], datetime: card[:date_datetime], **date_options) : tag.span(card[:date], **date_options))
+    end
+    facts << tag.span(card[:reading_time], class: [ card[:reading_time_class], "content-card-fact" ]) if card[:reading_time].present?
+    card[:meta_items].each { |meta_item| facts << tag.span(meta_item[:label], class: [ meta_item[:class_name], "content-card-fact" ]) }
+    # The dot is painted on this space (content_pages.css). It has to stay the only
+    # whitespace between two facts, hence the join rather than markup on lines.
+    fact_separator = tag.span(" ", class: "content-card-meta-separator", aria: { hidden: true })
+  %>
+  <%= tag.span(safe_join(facts, fact_separator), class: card[:date_class]) if facts.any? %>
 
   <% if card[:source].present? %>
     <span class="<%= card[:source_class] %>"><%= card[:source] %></span>
+  <% end %>
+
+  <% if card[:batch].any? %>
+    <%# The line that counts the findings is the control that lists them; its arrow sits in the card's corner. %>
+    <details class="content-card-batch">
+      <summary>
+        <%= content_tag(:span, card[:description], class: [ "content-card-batch-label", card[:description_class] ]) %>
+        <svg class="profile-card-chevron content-card-batch-chevron" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M4 7h16l-8 10z"></path>
+        </svg>
+      </summary>
+      <ul class="content-card-batch-list">
+        <% card[:batch].each do |entry| %>
+          <li class="content-card-batch-item">
+            <%= link_to entry[:url], class: "content-card-batch-link" do %>
+              <span class="content-card-batch-id"><%= entry[:identifier] %></span>
+              <span class="content-card-batch-title"><%= italicize_proper_names(entry[:title]) %></span>
+            <% end %>
+            <% if entry[:severity].present? %>
+              <%= content_filter_chip(entry[:severity], scope: nil, severity_key: entry[:severity], class_name: "content-card-batch-severity", timeline_redirect: false) %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
   <% end %>
 <% end %>
 

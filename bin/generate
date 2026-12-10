@@ -1,0 +1,87 @@
+#!/usr/bin/env ruby
+# Rebuilds every file that is derived from authored ones: typeset equations,
+# image exports, the Web Key Directory and the CSS. Each step leaves alone what
+# is already current, so this is cheap to run after any edit.
+require "open3"
+require "rbconfig"
+require "shellwords"
+
+root = File.expand_path("..", __dir__)
+Dir.chdir(root)
+
+USAGE = <<~TEXT.freeze
+  Usage: bin/generate [--check | --force]
+  Rebuild what is derived from authored files; nothing is installed, upgraded or committed.
+    equations  config/math.json from the equations in has_math articles (needs npm ci)
+    images     logo and screenshot variants, link-preview cards and config/image_variants.json;
+               skipped while config/image_sources.sha256 still matches the sources
+    WKD        public/.well-known/openpgpkey from the public certificate (needs GnuPG)
+    CSS        the Tailwind build
+  --check  Only report what is out of date, in a few seconds and without writing. The pre-commit hook runs this.
+  --force  Rebuild the image exports even when no source changed, e.g. after upgrading Pillow or SVGO.
+  Image tools use .venv-images when present, or IMAGE_PYTHON/IMAGE_FONT_DIR overrides.
+TEXT
+
+if (ARGV & %w[-h --help]).any?
+  puts USAGE
+  exit
+end
+abort USAGE unless ARGV.length <= 1 && (ARGV - %w[--check --force]).empty?
+check = ARGV == [ "--check" ]
+force = ARGV == [ "--force" ]
+
+ruby = RbConfig.ruby
+python = ENV.fetch("IMAGE_PYTHON") { File.executable?(".venv-images/bin/python") ? File.join(root, ".venv-images/bin/python") : "python3" }
+fonts = ENV["IMAGE_FONT_DIR"] ? [ "--font-dir", ENV["IMAGE_FONT_DIR"] ] : []
+available = ->(*command) { system(*command, out: File::NULL, err: File::NULL) }
+
+steps = [
+  { name: "equations",
+    generate: [ ruby, "bin/rails", "math:render" ],
+    check: [ ruby, "bin/rails", "math:check" ] },
+  { name: "images",
+    missing: ("Pillow for #{python}; bin/update installs it into .venv-images" unless available.call(python, "-c", "import PIL")),
+    generate: [ python, "scripts/images/export.py", *(force ? [] : [ "--if-changed" ]), *fonts ],
+    check: [ python, "scripts/images/export.py", "--quick-check" ] },
+  { name: "WKD",
+    missing: ("GnuPG" unless available.call("gpg", "--version")),
+    generate: [ ruby, "scripts/update_wkd.rb" ],
+    check: [ ruby, "scripts/update_wkd.rb", "--check" ] },
+  { name: "CSS", generate: [ ruby, "bin/rails", "tailwindcss:build" ] }
+]
+
+failed = steps.filter_map do |step|
+  command = step[check ? :check : :generate]
+  next unless command
+
+  if step[:missing]
+    warn "[#{step[:name]}] not run: install #{step[:missing]}."
+    next step[:name]
+  end
+  # The key directory is only rewritten when it differs from the certificate.
+  if !check && step[:name] == "WKD" && available.call(*step[:check])
+    puts "[WKD] current"
+    next
+  end
+  puts "[#{step[:name]}] #{command.shelljoin}"
+  STDOUT.flush
+  step[:name] unless system(*command)
+end
+
+if failed.any?
+  abort check ? "Out of date: #{failed.join(', ')}. Run bin/generate, stage what it changed and commit again." : "Not generated: #{failed.join(', ')}. See the output above."
+end
+
+if check
+  puts "Generated files match their sources."
+else
+  # What a commit should include beyond what is already staged, whether this run wrote it or an earlier one.
+  generated = %w[config/math.json config/image_variants.json config/image_sources.sha256 app/assets/images public/.well-known/openpgpkey]
+  unstaged = begin
+    changed, status = Open3.capture2e("git", "status", "--porcelain", "--", *generated)
+    status.success? ? changed.lines.reject { |line| line[1] == " " }.map { |line| line[3..].strip } : []
+  rescue SystemCallError
+    [] # No Git here, e.g. inside a container build.
+  end
+  puts unstaged.empty? ? "Generated files are current." : "Generated files are current. Stage these with the change they belong to:\n  #{unstaged.join("\n  ")}"
+end

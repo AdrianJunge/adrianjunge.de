@@ -34,7 +34,7 @@ class FixtureContentFiltersTest < ApplicationSystemTestCase
       visit "/blog"
       assert_selector ".content-filter-panel[data-initialized='true']"
       search = find("[data-filter-search='blogs']")
-      search.fill_in(with: "algrthms")
+      search.fill_in(with: "algor")
       assert_selector "[data-filter-count='blogs']", text: "1 / 3 items"
       assert_equal [ "Beta Algorithms" ], all(".blog-post-title").map(&:text)
       find("[data-filter-clear='blogs']").click

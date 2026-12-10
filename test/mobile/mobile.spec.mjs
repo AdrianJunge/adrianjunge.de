@@ -274,7 +274,7 @@ test('sticky contents stay above overlapping code copy buttons', async ({ page }
 
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ['/blog/java-strings', '/ctf/ehax/Fantastic%20Doom']) {
+    for (const path of ['/blog/java-strings', '/ctf/ehax/fantastic-doom']) {
       await page.goto(path);
       await expect(page.locator('#toc')).toHaveAttribute('data-toc-enhanced', 'true');
       const block = page.locator('.code-block').first();
@@ -368,7 +368,7 @@ test('long code wraps while copy and hint controls preserve the original interac
   await expect(blocks.first().locator('.copy-check-icon')).toBeVisible();
   expect(await page.evaluate(() => window.mobileCopiedText)).toBe(source);
   await expectNoHorizontalOverflow(page);
-  await page.goto('/ctf/sekaictf/Fancy%20Web');
+  await page.goto('/ctf/sekaictf/fancy-web');
   const hint = page.locator('[data-hint-spoiler]').first();
   await expect(hint.locator('.writeup-hint-spoiler-content')).toHaveAttribute('inert', '');
   await hint.locator('[data-hint-spoiler-reveal]').tap();

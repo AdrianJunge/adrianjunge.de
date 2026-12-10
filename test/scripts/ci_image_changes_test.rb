@@ -29,7 +29,8 @@ class CiImageChangesTest < ActiveSupport::TestCase
       "scripts/images/export.py", "content/images/originals/logo.svg",
       "app/assets/images/diagram\nrevision.svg", "app/assets/images/a logo.svg",
       ".github/workflows/ci.yml", ".github/workflows/release.yml", ".node-version",
-      "config/image_variants.json", "package.json", "package-lock.json", "scripts/ci_image_changes.py"
+      "config/image_variants.json", "config/image_sources.sha256", "package.json", "package-lock.json", "scripts/ci_image_changes.py",
+      "app/assets/blog/posts/example.md", "app/assets/ctf/writeups/demo/An Example.md", "app/assets/ctf/ctfs.json"
     ]
     base = @base
     paths.each do |path|

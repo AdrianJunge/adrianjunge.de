@@ -80,12 +80,12 @@ card format:
   "id": "scanwich-station",
   "title": "Scanwich Station",
   "icon": "ctf/gpnctf.png",
-  "url": "/ctf/gpnctf/Scanwich%20Station",
+  "url": "/ctf/gpnctf/scanwich-station",
   "summary": "Short description of the challenge.",
   "tags": [
-    { "label": "GPNCTF 2026", "url": "https://gpn24.ctf.kitctf.de/" },
+    { "label": "GPNCTF 2026", "url": "https://ctftime.org/event/3041/" },
     "Hard",
-    { "label": "Writeup", "url": "/ctf/gpnctf/Scanwich%20Station" }
+    { "label": "Writeup", "url": "/ctf/gpnctf/scanwich-station" }
   ],
   "timeline": [
     {
@@ -101,7 +101,7 @@ The writeup front matter can still mark the corresponding post with
 fallback source only when `challenges.json` is empty:
 
 ```yaml
-event_url: https://gpn24.ctf.kitctf.de/
+event_url: https://ctftime.org/event/3041/
 solves: 5
 points: 405
 optional:

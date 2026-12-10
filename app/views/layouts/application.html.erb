@@ -3,8 +3,6 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <%= csrf_meta_tags %>
-    <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind" %>
 
     <link rel="alternate" type="application/rss+xml" title="<%= SiteProfile.feed_title %> (RSS)" href="<%= feed_xml_url %>">
@@ -12,7 +10,9 @@
     <link rel="alternate" type="application/feed+json" title="<%= SiteProfile.feed_title %> (JSON Feed)" href="<%= feed_json_url %>">
 
     <%= javascript_importmap_tags %>
-    <%= favicon_link_tag asset_path('favicon.svg') %>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <%= favicon_link_tag "favicon.svg", type: "image/svg+xml" %>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     <% if content_for?(:head) %>
       <%= yield :head %>
@@ -25,11 +25,13 @@
     <%= render_taskbar_items %>
 
     <% if current_page?(root_path) == false %>
-      <a href="<%= parent_path %>" class="<%= class_names("back-button-floating back-button ui-icon-button", "article-back-desktop" => content_for?(:article_navigation)) %>" aria-label="<%= content_for?(:article_navigation) ? article_parent_label : "Back" %>" title="<%= content_for?(:article_navigation) ? article_parent_label : "Back" %>">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>
-      </a>
+      <nav aria-label="Up one level">
+        <a href="<%= parent_path %>" class="<%= class_names("back-button-floating back-button ui-icon-button", "article-back-desktop" => content_for?(:article_navigation)) %>" aria-label="<%= content_for?(:article_navigation) ? article_parent_label : "Back" %>" title="<%= content_for?(:article_navigation) ? article_parent_label : "Back" %>">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </a>
+      </nav>
     <% end %>
 
     <div class="flex-grow">

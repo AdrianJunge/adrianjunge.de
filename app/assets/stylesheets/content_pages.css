@@ -282,10 +282,6 @@
 }
 
 .content-page .ctf-event-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: fit-content;
     margin-top: -0.15rem;
 }
 
@@ -384,12 +380,26 @@
     white-space: normal;
 }
 
+/* One centred run of text under the summary. */
 .content-page .blog-post-date,
 .landing-page .landing-writeup-cards .blog-post-date {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: block;
     margin-top: auto;
+    text-align: center;
+}
+
+/* On a narrow card the row wraps between facts, never inside one. */
+.content-card-fact {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* The dot between two facts is painted on a stretched space. Where the row
+   breaks there the browser drops the space, and the dot with it, so no line
+   of a wrapped row starts or ends with a dot. */
+.content-card-meta-separator {
+    background: radial-gradient(circle, rgba(148, 163, 184, 0.72) 0.11em, transparent calc(0.11em + 0.5px));
+    word-spacing: 1rem;
 }
 
 .content-page .blog-post-card-hitbox,
@@ -566,12 +576,6 @@
     font-weight: 700;
 }
 
-.content-page .content-card-meta-separator,
-.landing-page .landing-writeup-cards .content-card-meta-separator {
-    color: rgba(148, 163, 184, 0.72);
-    font-weight: 900;
-}
-
 .content-page .blog-post-reading-time,
 .landing-page .landing-writeup-cards .blog-post-reading-time,
 .content-page .timeline-reading-time {
@@ -696,9 +700,9 @@
         min-width: var(--card-media-width);
     }
 
-    /* Balance the icon column so titles, author credits and tags share the card's center. */
+    /* Balance the icon column so titles, author credits, tags and the line of facts share the card's center. */
     :is(.content-card, .profile-card) :is(
-        .blog-post-title, .ctf-name, .blog-post-authors, .blog-post-meta,
+        .blog-post-title, .ctf-name, .blog-post-authors, .blog-post-meta, .blog-post-date,
         .timeline-title, .timeline-tags,
         .aboutme-card-title, .aboutme-card-kicker, .aboutme-card-tags
     ) {

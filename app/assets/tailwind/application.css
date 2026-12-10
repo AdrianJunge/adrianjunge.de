@@ -13,7 +13,6 @@
 @import '../stylesheets/controls.css' layer(components);
 @import '../stylesheets/navigation.css' layer(components);
 @import '../stylesheets/tags.css' layer(components);
-@import '../stylesheets/article_enhancements.css' layer(components);
 @import '../stylesheets/search.css' layer(components);
 @import '../stylesheets/error_detours.css' layer(components);
 @import '../stylesheets/print.css' layer(components);

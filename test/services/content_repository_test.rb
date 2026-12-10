@@ -32,8 +32,8 @@ class ContentRepositoryTest < ActiveSupport::TestCase
 
   test "timeline date labels derive periods and preserve custom point labels" do
     repository = ContentRepository.new
-    assert_equal "Oct 2021–2025", repository.timeline_event_display_date({ "date" => "2021-10", "end_date" => "2025" })
-    assert_equal "Mar–Apr 2023", repository.timeline_event_display_date({ "date" => "2023-03", "end_date" => "2023-04" })
+    assert_equal "Oct 2021 – 2025", repository.timeline_event_display_date({ "date" => "2021-10", "end_date" => "2025" })
+    assert_equal "Mar – Apr 2023", repository.timeline_event_display_date({ "date" => "2023-03", "end_date" => "2023-04" })
     assert_equal "Around Sep 2019", repository.timeline_event_display_date({ "date" => "2019-09", "display_date" => "Around Sep 2019" })
     assert_equal "12 Oct 2024", repository.timeline_event_display_date({ "date" => "2024-10-12" })
     assert_equal "Sep 2019", repository.timeline_event_display_date({ "date" => "2019-09" })
@@ -150,7 +150,7 @@ class ContentRepositoryTest < ActiveSupport::TestCase
 
     fixture_challenge = fixture_content_repository.authored_challenges.fetch(0)
     assert_equal "space-writeup", fixture_challenge["id"]
-    assert_equal "/ctf/democtf/Space%20Writeup", fixture_challenge["tags"].last["url"]
+    assert_equal "/ctf/democtf/space-writeup", fixture_challenge["tags"].last["url"]
   end
 
   test "metadata tags include optional filters and declared difficulties by shared priority" do
@@ -210,9 +210,9 @@ class ContentRepositoryTest < ActiveSupport::TestCase
   test "hidden and draft content stays out of public collections" do
     repository = fixture_content_repository
 
-    assert_equal [ "Space Writeup", "Winner", "Middle" ], repository.ctf_posts.map { |post| post[:slug] }
-    assert_nil repository.ctf_post("democtf", "Hidden")
-    assert_nil repository.ctf_post("hiddenctf", "Leaked")
+    assert_equal [ "space-writeup", "winner", "middle" ], repository.ctf_posts.map { |post| post[:slug] }
+    assert_nil repository.ctf_post("democtf", "hidden")
+    assert_nil repository.ctf_post("hiddenctf", "leaked")
     assert_nil repository.ctf_event("hiddenctf")
     assert_equal [ "DEMOCTF" ], repository.ctf_metadata.keys
 
@@ -244,7 +244,7 @@ class ContentRepositoryTest < ActiveSupport::TestCase
   test "exact content lookups only return catalogued records" do
     repository = fixture_content_repository
     blog_post = repository.blog_post("alpha-post")
-    ctf_post = repository.ctf_post("democtf", "Space Writeup")
+    ctf_post = repository.ctf_post("democtf", "space-writeup")
     event = repository.ctf_event("democtf")
 
     assert_equal blog_post, repository.blog_post(blog_post[:slug])
@@ -330,8 +330,8 @@ class ContentRepositoryTest < ActiveSupport::TestCase
       }
       repository = repository_for(paths, ctf_metadata: metadata)
 
-      post = repository.ctf_post("declared", "Asset Post")
-      escaped_post = repository.ctf_post("declared", "Escaped Asset")
+      post = repository.ctf_post("declared", "asset-post")
+      escaped_post = repository.ctf_post("declared", "escaped-asset")
       challenge = repository.ctf_asset_for(post, :challenge)
       writeup = repository.ctf_asset_for(post, :writeup)
 

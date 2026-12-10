@@ -62,10 +62,6 @@ module WriteupDifficulty
     LEVELS[level_key].dup
   end
 
-  def known?(difficulty)
-    difficulty.present? && difficulty[:key] != UNKNOWN_KEY
-  end
-
   def css_key(value)
     difficulty = value.is_a?(Hash) ? value : normalize(value)
     difficulty[:key].presence || UNKNOWN_KEY

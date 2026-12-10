@@ -168,3 +168,33 @@
         text-decoration-color: currentColor;
     }
 }
+
+/* The arrow after a label that opens and closes what follows it: About
+   sections and "More filters". */
+.aboutme-section-title::after,
+.content-filter-more > summary::after {
+    display: inline-block;
+    width: var(--disclosure-arrow-size, 0.58rem);
+    height: var(--disclosure-arrow-size, 0.58rem);
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    content: "";
+    margin-left: 0.55rem;
+    opacity: 0.78;
+    transform: rotate(45deg);
+    transition: transform 140ms ease, opacity 140ms ease;
+    vertical-align: 0.12em;
+}
+
+.aboutme-section[open] .aboutme-section-title::after,
+.content-filter-more[open] > summary::after {
+    opacity: 1;
+    transform: rotate(225deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aboutme-section-title::after,
+    .content-filter-more > summary::after {
+        transition: none;
+    }
+}

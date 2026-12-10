@@ -10,7 +10,7 @@ class PostDeployCheckTest < ActiveSupport::TestCase
     @zip = "/ctf/resources/#{'c' * 64}"
     @pdf = "/ctf/resources/#{'d' * 64}"
     PostDeployCheck::PAGES.each do |path|
-      @routes[path] = response(200, { "content-type" => "text/html" }, <<~HTML)
+      @routes[path] = response(200, { "content-type" => "text/html", "content-security-policy" => "default-src 'self'", "content-encoding" => "gzip" }, <<~HTML)
         <link rel="canonical" href="https://adrianjunge.de#{path}">
         <link rel="stylesheet" href="#{@css}"><link rel="modulepreload" href="#{@js}">
         <main><h1>Published content</h1><a class="download-btn" href="#{@zip}">ZIP</a><a class="open-pdf-btn" href="#{@pdf}">PDF</a></main>
@@ -48,11 +48,45 @@ class PostDeployCheckTest < ActiveSupport::TestCase
 
   test "checks representative routes canonical URLs downloads validators and gzip without external requests" do
     report = checker.run
-    assert_equal 44, report[:checks].length
+    assert_equal 45, report[:checks].length
     assert @calls.all? { |uri, _method, _headers| uri.host == "127.0.0.1" }
     assert_equal 2, report[:checks].count { |check| check[:sha256] }
     assert @calls.any? { |uri, method, headers| uri.path == @css && method == "HEAD" && headers["Accept-Encoding"] == "gzip" }
     assert_equal 3, report[:checks].count { |check| check[:status] == 304 }
+  end
+
+  test "pages must send a content security policy, set no cookie and arrive compressed" do
+    page = PostDeployCheck::PAGES.first
+    original = @routes.fetch(page)
+    {
+      "content-security-policy" => [ nil, /unexpected content-security-policy/ ],
+      "set-cookie" => [ "_session=1", /sets a cookie/ ],
+      "content-encoding" => [ nil, /unexpected content-encoding/ ]
+    }.each do |header, (value, message)|
+      @routes[page] = response(200, original.headers.merge(header => value).compact, original.body)
+      error = assert_raises(PostDeployCheck::Failure) { checker.run }
+      assert_match message, error.message
+    end
+  end
+
+  test "the public site must redirect plain HTTP to HTTPS" do
+    run_check = lambda do |status, location|
+      @routes = @routes.dup
+      transport = lambda do |uri, method, headers|
+        next response(status, { "location" => location }.compact) if uri.scheme == "http"
+        next response(304) if headers["If-None-Match"] == '"fixture"'
+
+        result = @routes.fetch(uri.request_uri)
+        method == "HEAD" ? response(result.status, result.headers) : result
+      end
+      PostDeployCheck.new(base_url: SiteProfile.origin, transport: transport).send(:check_https_redirect)
+    end
+
+    assert run_check.call(301, "https://adrianjunge.de/")
+    [ [ 200, nil ], [ 301, "https://other.example/" ], [ 301, "http://adrianjunge.de/" ] ].each do |status, location|
+      error = assert_raises(PostDeployCheck::Failure) { run_check.call(status, location) }
+      assert_match(/instead of redirecting to HTTPS/, error.message)
+    end
   end
 
   test "requires explicit safe origins and the configured canonical public host" do

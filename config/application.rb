@@ -14,6 +14,9 @@ module Website
     config.autoload_lib(ignore: %w[tasks])
     config.exceptions_app = routes
 
+    # Nothing is stored per visitor; pages set no cookies.
+    config.session_store :disabled
+
     # Run after engines register their default directories: Propshaft publishes
     # every file on the load path, including Markdown/JSON if left unfiltered.
     initializer "website.public_asset_paths", after: "propshaft.append_assets_path", before: "propshaft.assets_middleware" do |app|

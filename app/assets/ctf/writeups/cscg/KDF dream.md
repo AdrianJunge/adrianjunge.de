@@ -114,9 +114,9 @@ To proceed, we need some formulas. Each $M_i$ got its own block, so overall ther
     \begin{aligned}
         c_1 &= \mathrm{AES}(K_{\mathrm{IN}},\,M_1)\\
         c_2 &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_1\oplus M_2\bigr)
-            = \mathrm{AES}\Bigl(K_{\mathrm{IN}},\,c_1 \oplus \bigl(M_2[0:14]\Vert \textcolor{green}{\mathbf{M_2[14:16]}}\bigr)\Bigr)\\
+            = \mathrm{AES}\Bigl(K_{\mathrm{IN}},\,c_1 \oplus \bigl(M_2[0:14]\Vert \textcolor{lightgreen}{\mathbf{M_2[14:16]}}\bigr)\Bigr)\\
         c_3 &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_2\oplus M_3\bigr)
-            = \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_2\oplus (\textcolor{green}{\mathbf{M_3[0:14]}}\Vert M_3[14:16])\bigr)\\
+            = \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_2\oplus (\textcolor{lightgreen}{\mathbf{M_3[0:14]}}\Vert M_3[14:16])\bigr)\\
         c_4 &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_3\oplus M_4\bigr)
             = \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_3\oplus (M_4[0:14]\Vert 0x00\Vert 0x00)\bigr)\\
         T = c_5 &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_4\oplus M_5 \oplus K'\bigr)
@@ -138,21 +138,21 @@ Now we can just rearrange and substitute the formula as follows:
     \mathrm{AES}^{-1}\bigl(K_{\mathrm{IN}},\,\mathrm{AES}^{-1}(K_{\mathrm{IN}},T) \\
         \qquad \oplus M_5 \oplus K'\bigr)
         &= c_3 \oplus (M_4[0{:}14]\Vert 0\mathrm{x}00\Vert 0\mathrm{x}00) \\
-        &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_2 \oplus (\textcolor{green}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16])\bigr) \\
+        &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_2 \oplus (\textcolor{lightgreen}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16])\bigr) \\
         &\qquad \oplus (M_4[0{:}14]\Vert 0\mathrm{x}00\Vert 0\mathrm{x}00) \\[1ex]
     %%%%
     \mathrm{AES}^{-1}\Bigl(K_{\mathrm{IN}},\,\mathrm{AES}^{-1}\bigl(K_{\mathrm{IN}},\,\mathrm{AES}^{-1}(K_{\mathrm{IN}},T) \\
         \qquad \oplus M_5 \oplus K'\bigr) \\
         \qquad \oplus (M_4[0{:}14]\Vert 0\mathrm{x}00\Vert 0\mathrm{x}00)\Bigr)
-        &= c_2 \oplus (\textcolor{green}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16]) \\
-        &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_1 \oplus (M_2[0{:}14] \Vert \textcolor{green}{\mathbf{M_2[14{:}16]}})\bigr) \\
-        &\qquad \oplus (\textcolor{green}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16]) \\[1ex]
+        &= c_2 \oplus (\textcolor{lightgreen}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16]) \\
+        &= \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_1 \oplus (M_2[0{:}14] \Vert \textcolor{lightgreen}{\mathbf{M_2[14{:}16]}})\bigr) \\
+        &\qquad \oplus (\textcolor{lightgreen}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16]) \\[1ex]
     %%%%
     \mathrm{AES}^{-1}\Bigl(K_{\mathrm{IN}},\,\mathrm{AES}^{-1}\bigl(K_{\mathrm{IN}},\,\mathrm{AES}^{-1}(K_{\mathrm{IN}},T) \\
         \qquad \oplus M_5 \oplus K'\bigr) \\
         \qquad \oplus (M_4[0{:}14]\Vert 0\mathrm{x}00\Vert 0\mathrm{x}00)\Bigr) \\
-        \qquad \oplus \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_1 \oplus (M_2[0{:}14] \Vert \textcolor{green}{\mathbf{M_2[14{:}16]}})\bigr)
-        &= (\textcolor{green}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16])
+        \qquad \oplus \mathrm{AES}\bigl(K_{\mathrm{IN}},\,c_1 \oplus (M_2[0{:}14] \Vert \textcolor{lightgreen}{\mathbf{M_2[14{:}16]}})\bigr)
+        &= (\textcolor{lightgreen}{\mathbf{M_3[0{:}14]}} \Vert M_3[14{:}16])
     \end{aligned}
 \]
 </div>

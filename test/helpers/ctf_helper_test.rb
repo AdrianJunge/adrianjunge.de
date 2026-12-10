@@ -117,7 +117,11 @@ class CtfHelperTest < ActionView::TestCase
     }
 
     assert_select ".blog-post-challenge-stats", text: "7 solves / 405 points"
-    assert_equal "1 Jan 2026 · 4 min read · 7 solves / 405 points", css_select(".blog-post-date").first.text.squish
+    row = css_select(".blog-post-date").first
+    assert_equal [ "1 Jan 2026", "4 min read", "7 solves / 405 points" ], row.css("> .content-card-fact").map { |fact| fact.text.squish }
+    # Between two facts: one space for the stylesheet to paint a dot on, and no other whitespace.
+    assert_equal [ " ", " " ], row.css("> .content-card-meta-separator[aria-hidden='true']").map(&:text)
+    assert_equal 5, row.children.length
     assert_select ".writeup-post-card h2.blog-post-title", text: "Example"
     assert_select ".writeup-post-card time[datetime='2026-01-01']", text: "1 Jan 2026"
     assert_equal "1 solve", writeup_solve_count_label("solve_count" => "1")
@@ -376,8 +380,9 @@ class CtfHelperTest < ActionView::TestCase
 
     assert_select "details.writeup-hints", false
     assert_select "section.writeup-hints.writeup-hints-spoilers"
-    assert_select ".writeup-hints-summary", text: /Hints/
-    assert_select ".writeup-hints-count", text: "2 hints"
+    assert_select "section.writeup-hints > h2.writeup-hints-heading:first-child", text: "Hints"
+    assert_select "section.writeup-hints > h2 + ol.writeup-hints-list"
+    assert_no_match(/\d+ hints?/, css_select("section.writeup-hints").first.text, "readers can count the hints themselves")
     assert_select "ol.writeup-hints-list li.writeup-hint-spoiler", 2
     assert_select ".writeup-hint-spoiler-content[inert], .writeup-hint-spoiler-content[aria-hidden='true']", false
     assert_select ".writeup-hint-spoiler-content code", text: "in_array"

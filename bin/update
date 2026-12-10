@@ -6,10 +6,10 @@ require "shellwords"
 
 if ARGV == [ "--help" ] || ARGV == [ "-h" ]
   puts "Usage: bin/update"
-  puts "Upgrade and install gems within Gemfile constraints, npm tools, MathJax, and image dependencies."
-  puts "Install Playwright browsers, refresh image exports, build CSS, and run bin/check."
+  puts "Upgrade and install gems within Gemfile constraints, npm tools, and image dependencies."
+  puts "Install Playwright browsers, rebuild everything bin/generate covers (equations, image exports, WKD, CSS), and run bin/check."
   puts "Updates dependency manifests and lockfiles; does not start the server or pull Git changes."
-  puts "Requires .ruby-version, Node 24+, npm, and Python 3.12+ with venv support."
+  puts "Requires .ruby-version, Node 24+, npm, GnuPG, and Python 3.12+ with venv support."
   puts "Image tools use .venv-images; IMAGE_PYTHON selects the Python used to create it."
   puts "Requires DejaVu Sans fonts; IMAGE_FONT_DIR overrides /usr/share/fonts/truetype/dejavu."
   exit
@@ -28,10 +28,9 @@ def command_output(*command)
   output
 end
 
-def update_npm(directory, lock_only: false)
+def update_npm(directory)
   manifest = JSON.parse(File.read(File.join(directory, "package.json")))
   options = [ "--prefix", directory, "--include=dev" ]
-  options += [ "--package-lock-only", "--ignore-scripts" ] if lock_only
   { "dependencies" => "--save-prod", "devDependencies" => "--save-dev" }.each do |group, flag|
     packages = manifest.fetch(group, {}).keys.map { |name| "#{name}@latest" }
     next if packages.empty?
@@ -74,8 +73,6 @@ Dir.chdir(File.expand_path("..", __dir__)) do
   ENV.update("BUNDLE_FROZEN" => "false", "BUNDLE_DEPLOYMENT" => "false", "BUNDLE_WITHOUT" => "")
   run_command("bundle", "update", "--all")
   update_npm(".")
-  # MathJax is served from its pinned CDN URLs; keep its audit inventory current.
-  update_npm("config/mathjax", lock_only: true)
 
   run_command(image_python, "-m", "pip", "install", "--upgrade", "--upgrade-strategy", "eager", *packages)
   versions = JSON.parse(command_output(image_python, "-c", "import importlib.metadata, json, sys; print(json.dumps({name: importlib.metadata.version(name) for name in sys.argv[1:]}))", *packages))
@@ -83,9 +80,10 @@ Dir.chdir(File.expand_path("..", __dir__)) do
   File.write(requirements_path, updated_requirements) if updated_requirements != requirements
 
   run_command("node_modules/.bin/playwright", "install", "chromium", "firefox", "webkit")
-  run_command(image_python, "scripts/images/export.py", "--font-dir", font_directory)
-  run_command(RbConfig.ruby, "bin/rails", "tailwindcss:build")
-  run_command(RbConfig.ruby, "bin/check", env: { "IMAGE_PYTHON" => image_python })
+  # Equations, image exports, WKD and CSS. Forced: the encoders were just upgraded.
+  image_tools = { "IMAGE_PYTHON" => image_python, "IMAGE_FONT_DIR" => font_directory }
+  run_command(RbConfig.ruby, "bin/generate", "--force", env: image_tools)
+  run_command(RbConfig.ruby, "bin/check", env: image_tools)
 
-  puts "Dependencies upgraded and installed; image exports, CSS, and main checks completed."
+  puts "Dependencies upgraded and installed; equations, image exports, CSS, and main checks completed."
 end

@@ -3,7 +3,7 @@
 @media print {
     .top-taskbar, .back-button-floating,
     .skip-link, footer, .table-of-content, .article-toc-compact, .toc-toggle-button,
-    .copy-btn, .copy-status, .article-progress, .next-previous-writeups {
+    .copy-btn, .copy-status, .code-expand, .article-progress, .next-previous-writeups, .article-footer {
         display: none !important;
     }
 
@@ -43,6 +43,7 @@
         border-color: #aaa !important;
     }
     .article-page .markdown-content pre code { white-space: normal !important; }
+    .article-page .markdown-content .code-rest { content-visibility: visible !important; }
     .article-page .markdown-content .code-line { display: block !important; }
     .article-page .markdown-content .code-line::before { display: none !important; }
     .article-page .markdown-content .code-line-content {

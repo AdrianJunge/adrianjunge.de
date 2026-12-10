@@ -1,0 +1,19 @@
+<%# What to read next, as the same cards the blog and CTF lists use. Remove this render to end articles at the previous/next links. %>
+<% if related.any? %>
+  <footer class="article-footer">
+    <section class="article-related" aria-labelledby="article-related-title">
+      <h2 id="article-related-title" class="article-related-heading">Related</h2>
+      <ul class="article-related-list">
+        <% related.each do |post| %>
+          <li>
+            <% if post[:type] == "ctf" %>
+              <%= render_writeup_card(post[:slug], post[:link], post[:metadata] || {}, logo: post[:logo], interactive_tags: false, show_hints: false, external_recognition_links: false, title_tag: :h3) %>
+            <% else %>
+              <%= render_blog_post_card(post, interactive_tags: false, title_tag: :h3) %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  </footer>
+<% end %>

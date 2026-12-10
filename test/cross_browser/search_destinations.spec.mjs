@@ -7,7 +7,7 @@ const cases = [
   ['In ChurchCRM 7.0.5, property assignment handling', '/about#churchcrm-propertyassign-blind-sqli'],
   ['Final presentation for the course', '/about#joomla-course-presentation-2026'],
   ['KITCTF #3 at GlacierCTF 2024', '/about#kitctf-glacierctf-2024'],
-  ['Taking a closer look at in_array', '/ctf/sekaictf/Fancy%20Web#writeup-hint-1'],
+  ['Taking a closer look at in_array', '/ctf/sekaictf/fancy-web#writeup-hint-1'],
   ['High', '/about#churchcrm-propertyassign-blind-sqli']
 ];
 
@@ -40,7 +40,7 @@ for (const width of [390, 1440]) {
   for (const [query, path, expectedText, container] of [
     ['JVM Internals', '/blog/java-strings', 'JVM Internals', '.article-meta-tags'],
     ['AI-Assisted Auditing', '/blog/joomla-sqli', 'AI-Assisted Auditing', '.article-meta-tags'],
-    ['nrg, the_moon_guy', '/ctf/ehax/Fantastic%20Doom', 'nrg', '.writeup-authors-article']
+    ['nrg, the_moon_guy', '/ctf/ehax/fantastic-doom', 'nrg', '.writeup-authors-article']
   ]) {
     test(`${width}px article metadata search highlights displayed text: ${query}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -60,14 +60,14 @@ for (const width of [390, 1440]) {
   }
 }
 
-test('math rendering keeps a sentence search visible after layout settles', async ({ page }) => {
+test('a sentence beside typeset equations is found and shown by a search', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/blog');
   await page.locator('#search-taskbar-button:not([disabled])').click();
   const sentence = 'The reason for this is the following equation holding for any prime P:';
   await page.locator('[data-site-search-query]').fill(sentence);
   await page.locator('.site-search-result-link').first().click();
-  await expect(page.locator('[data-math-state]')).toHaveAttribute('data-math-state', 'ready', { timeout: 20000 });
+  await expect(page.locator('.markdown-content mjx-container > svg').first()).toBeVisible();
   await expect(page.locator('p:target')).toContainText(sentence);
   await expect.poll(() => page.locator('p:target').evaluate(target => {
     const bounds = target.getBoundingClientRect();

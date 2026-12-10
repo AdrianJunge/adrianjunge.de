@@ -1,6 +1,4 @@
 class SeoController < ApplicationController
-  self.requires_modern_browser = false
-
   def sitemap
     @urls = sitemap_entries
     return unless stale?(etag: [ "sitemap-v6", @urls ], public: true)

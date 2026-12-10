@@ -20,11 +20,6 @@ module ContentSeverityTag
     css_key(value).present?
   end
 
-  def css_class(value, prefix: "aboutme-severity")
-    key = css_key(value)
-    "#{prefix}-#{key}" if key
-  end
-
   def sort_key(value)
     key = css_key(value)
     order = SEVERITY_KEYS.values.uniq

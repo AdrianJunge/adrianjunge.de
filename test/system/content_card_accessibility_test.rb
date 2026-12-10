@@ -43,7 +43,7 @@ class ContentCardAccessibilityTest < ApplicationSystemTestCase
   test "recognition badges can be addressed by their visible labels" do
     page.current_window.resize_to(390, 1000)
 
-    [ "/timeline", "/ctf/umdctf/A%20Minecraft%20Movie", "/ctf/gpnctf/Scanwich%20Station" ].each do |path|
+    [ "/timeline", "/ctf/umdctf/a-minecraft-movie", "/ctf/gpnctf/scanwich-station" ].each do |path|
       visit path
       badges = all(".writeup-winner-badge, .authored-challenge-badge", minimum: 1)
       badges.each do |badge|

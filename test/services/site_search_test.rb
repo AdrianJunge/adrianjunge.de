@@ -14,6 +14,15 @@ class SiteSearchTest < ActiveSupport::TestCase
     assert_empty SiteSearch.search_documents(cases[:documents], { q: "needle" })
   end
 
+  test "whole words, word starts and a mix of result kinds rank as the shared contract describes" do
+    cases = JSON.parse(Rails.root.join("test/fixtures/site_search_cases.json").read, symbolize_names: true)
+    cases[:ranking_cases].each do |example|
+      results = SiteSearch.search_documents(example[:documents], example[:q])
+      assert_equal example[:urls], results.pluck(:url), example[:why]
+      assert_equal example[:snippet], results[example[:snippet_at].to_i][:snippet], example[:why] if example[:snippet]
+    end
+  end
+
   test "all matching documents remain available beyond twenty results" do
     documents = Array.new(35) { |index| { title: "Needle #{index}", kind: "Page", url: "/#{index}", tags: [], sections: [ { heading: "", anchor: nil, text: "" } ] } }
     assert_equal 35, SiteSearch.search_documents(documents, "needle").length
@@ -38,7 +47,7 @@ class SiteSearchTest < ActiveSupport::TestCase
   test "the KDF dream sentence appears in its search preview" do
     query = "The reason for this is the following equation holding for any prime P:"
     result = SiteSearch.new.search(query).first
-    assert_equal "/ctf/cscg/KDF%20dream#we-are-the-man-in-the-middle", result[:url]
+    assert_equal "/ctf/cscg/kdf-dream#we-are-the-man-in-the-middle", result[:url]
     assert_includes result[:snippet], query
   end
 
@@ -136,7 +145,7 @@ class SiteSearchTest < ActiveSupport::TestCase
     post[:metadata]["source_path"] = "/home/private/source.txt"
     payload = SiteSearch.new(repository: repository).documents.to_json
 
-    %w[Hiddenhintneedle Hiddenrecognitionneedle Privatenotesneedle fixture-result-hidden fixture-talk-hidden /home/private /ctf/democtf/Hidden /ctf/hiddenctf/Leaked source_path challengefiles].each do |hidden|
+    %w[Hiddenhintneedle Hiddenrecognitionneedle Privatenotesneedle fixture-result-hidden fixture-talk-hidden /home/private /ctf/democtf/hidden /ctf/hiddenctf/leaked source_path challengefiles].each do |hidden|
       assert_not_includes payload, hidden
     end
     assert_includes payload, "Publichintneedle"
@@ -174,7 +183,7 @@ class SiteSearchTest < ActiveSupport::TestCase
   test "shipped distinctive terms cover every public content class and contact information" do
     search = SiteSearch.new
     {
-      "GuardedString" => "/blog/java-strings", "most sacred secrets" => "/ctf/gpnctf/Smile%20at%20me",
+      "GuardedString" => "/blog/java-strings", "most sacred secrets" => "/ctf/gpnctf/smile-at-me",
       "Forschungszentrum" => "/about", "CVE-2026-97377" => "/about#suitecrm-portal-get-entry-list-sql-injection",
       "GLIBC dynamic symbol poisoning" => "/about#scanwich-station", "first attempt practical exam" => "/about#htb-cpts",
       "homework" => "/about#joomla-sqli", "Deutsche Hacking Meisterschaft" => "/about#dhm",
@@ -186,9 +195,9 @@ class SiteSearchTest < ActiveSupport::TestCase
     assert_includes search.search(SiteProfile.landing_lead).pluck(:url), "/"
     assert_includes search.search("Email contact").pluck(:url), "/"
     assert_includes search.search("PGP key").pluck(:url), "/about"
-    assert_includes search.search("authored challenge").pluck(:url), "/ctf/gpnctf/Scanwich%20Station"
-    assert_includes search.search("writeup winner").pluck(:url), "/ctf/umdctf/A%20Minecraft%20Movie"
-    assert_includes search.search("Best web writeup 2025").pluck(:url), "/ctf/umdctf/A%20Minecraft%20Movie"
+    assert_includes search.search("authored challenge").pluck(:url), "/ctf/gpnctf/scanwich-station"
+    assert_includes search.search("writeup winner").pluck(:url), "/ctf/umdctf/a-minecraft-movie"
+    assert_includes search.search("Best web writeup 2025").pluck(:url), "/ctf/umdctf/a-minecraft-movie"
   end
 
   test "event descriptions link to the listing that displays them" do
@@ -215,7 +224,7 @@ class SiteSearchTest < ActiveSupport::TestCase
     start = passages.index("Challenge by")
 
     assert_equal [ "Challenge by", "nrg", ",", "the_moon_guy" ], passages.slice(start, 4)
-    assert_equal post[:title], passages[start - 1]
+    assert_equal [ post[:title], "DEMOCTF-2025" ], passages.slice(start - 2, 2), "the event follows the title, as on the page"
     assert_equal ContentDate.display_label(post[:metadata]["published"]), passages[start + 4]
     assert_not_includes passages, "nrg, the_moon_guy"
     assert_includes search.search("nrg, the_moon_guy").pluck(:url), post[:link]

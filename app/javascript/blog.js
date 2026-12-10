@@ -163,7 +163,6 @@ function initBlogTOC() {
     };
     observeArticleLayout(article, refreshOffsets);
     window.addEventListener('resize', refreshOffsets);
-    article.addEventListener('article:content-restored', refreshOffsets);
     tocDisclosure?.addEventListener('toggle', refreshOffsets);
     refreshOffsets();
     tocLinks.forEach((link) => {
@@ -212,9 +211,9 @@ function initBlogTOC() {
       // settle before correcting the position for the sticky navigation.
       window.setTimeout(() => {
         if (!initialHashScrollInterrupted) correctCurrentHashScroll();
-        if (article?.dataset.mathState !== 'loading') removeInitialHashScrollInterruptionListeners();
+        removeInitialHashScrollInterruptionListeners();
       }, 250);
-    } else if (article?.dataset.mathState !== 'loading') {
+    } else {
       removeInitialHashScrollInterruptionListeners();
     }
 
@@ -229,11 +228,7 @@ function initBlogTOC() {
     } else {
       window.addEventListener('load', finishInitialHashScroll, { once: true });
     }
-  } else if (articlePage.dataset.hasMath === 'true') {
-    addInitialHashScrollInterruptionListeners();
   }
-  article?.addEventListener('article:math-ready', finishInitialHashScroll, { once: true });
-  article?.addEventListener('article:content-restored', removeInitialHashScrollInterruptionListeners, { once: true });
 
   if (articlePage) {
     window.addEventListener('hashchange', correctCurrentHashScroll);
@@ -343,6 +338,77 @@ function initCodeCopy() {
   });
 }
 
+// Long code blocks arrive folded with hidden="until-found": find-in-page and
+// links to a passage reveal the rest natively. Where that is unsupported the
+// attribute acts as plain hidden and the button still opens it.
+function initCodeFolding() {
+  document.querySelectorAll('.code-block[data-collapsible]').forEach(block => {
+    const rest = block.querySelector('.code-rest');
+    const button = block.querySelector('[data-code-expand]');
+    if (!rest || !button || block.dataset.foldingBound) return;
+    block.dataset.foldingBound = 'true';
+    const collapsedLabel = button.textContent;
+
+    function setExpanded(expanded) {
+      if (expanded) rest.removeAttribute('hidden');
+      else rest.setAttribute('hidden', 'until-found');
+      button.setAttribute('aria-expanded', expanded.toString());
+      button.textContent = expanded ? button.dataset.expandedLabel : collapsedLabel;
+    }
+
+    button.addEventListener('click', () => {
+      const expand = button.getAttribute('aria-expanded') !== 'true';
+      setExpanded(expand);
+      // After folding a block taller than the screen, keep its start in view.
+      if (!expand && block.getBoundingClientRect().top < 0) block.scrollIntoView({ block: 'start' });
+    });
+    // The browser reveals the lines itself; keep the button in step.
+    rest.addEventListener('beforematch', () => setExpanded(true));
+    if (rest.querySelector(':target')) setExpanded(true);
+  });
+}
+
+// Screenshots open at full resolution in place. The link itself points at the
+// image, so it also works without this script or in a new tab.
+function initImageLightbox() {
+  if (typeof HTMLDialogElement === 'undefined') return;
+  let dialog;
+
+  function lightbox() {
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.className = 'image-lightbox';
+    dialog.setAttribute('aria-label', 'Enlarged image');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'image-lightbox-close';
+    close.setAttribute('aria-label', 'Close enlarged image');
+    close.textContent = '×';
+    const image = document.createElement('img');
+    const caption = document.createElement('p');
+    caption.className = 'image-lightbox-caption';
+    dialog.append(close, image, caption);
+    // The dialog covers the page: a click anywhere but the image closes it.
+    dialog.addEventListener('click', event => { if (event.target !== image) dialog.close(); });
+    document.body.append(dialog);
+    return dialog;
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a.markdown-figure-link');
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const thumbnail = link.querySelector('img');
+    const view = lightbox();
+    const image = view.querySelector('img');
+    image.alt = thumbnail?.alt || '';
+    image.src = link.href;
+    view.querySelector('.image-lightbox-caption').textContent = thumbnail?.alt || '';
+    view.showModal();
+  });
+}
+
 function initHintSpoilers() {
   function reveal(spoiler, focus = false) {
     if (!spoiler) return;
@@ -445,12 +511,16 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     initBlogTOC();
     initCodeCopy();
+    initCodeFolding();
+    initImageLightbox();
     initHintSpoilers();
     initArticleProgress();
   });
 } else {
   initBlogTOC();
   initCodeCopy();
+  initCodeFolding();
+  initImageLightbox();
   initHintSpoilers();
   initArticleProgress();
 }

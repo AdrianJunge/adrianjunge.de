@@ -1,6 +1,6 @@
 class ApplicationController < ActionController::Base
-  class_attribute :requires_modern_browser, default: true
-  allow_browser versions: :modern, if: :requires_modern_browser
+  # A static site: no forms, sessions or state-changing requests.
+  skip_forgery_protection
 
   # Compatibility aliases for existing views and authoring/test integrations.
   ContentConfiguration.constants(false).each do |name|
@@ -86,18 +86,6 @@ class ApplicationController < ActionController::Base
       repository_labels: repository_labels,
       topic_label: topic_label
     )
-  end
-
-  def filter_ctf_labels
-    achievement_competitions = content_repository.about_entries(ABOUTME_ACHIEVEMENTS_PATH).filter_map do |entry|
-      entry["title"] if entry["category"].to_s.casecmp?("CTF Competition")
-    end
-
-    content_repository.ctf_metadata.keys + achievement_competitions
-  end
-
-  def filter_repository_labels
-    content_repository.about_entries(ABOUTME_CVES_PATH).filter_map { |entry| entry["title"] }
   end
 
   def adjacent_content_items(items, slug, directory: nil)

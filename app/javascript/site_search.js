@@ -87,9 +87,83 @@ export function siteSearchSnippet(value, terms, phrase = '') {
   // Keep the whole match visible, including queries near the snippet limit.
   const length = Math.max(SNIPPET_LENGTH, to - from);
   const context = Math.min(60, Math.floor((length - (to - from)) / 2));
-  const start = Math.max(from - context, 0);
-  const excerpt = text.slice(start, start + length).trim();
-  return `${start > 0 ? '…' : ''}${excerpt}${start + length < text.length ? '…' : ''}`;
+  let start = Math.max(from - context, 0);
+  let end = Math.min(start + length, text.length);
+  // Never begin or end inside a word, except to keep the match itself whole.
+  if (start > 0 && /\S/u.test(text[start - 1])) {
+    const boundary = text.slice(start, from).search(/\s/u);
+    start = boundary === -1 ? from : start + boundary + 1;
+  }
+  if (end < text.length && /\S/u.test(text[end])) {
+    const boundary = text.slice(to, end).search(/\s\S*$/u);
+    if (boundary !== -1) end = to + boundary;
+  }
+  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
+}
+
+// A card's section is a row of labels around one or two sentences. Quote the
+// passage that matched, and give a bare label its sentence for context.
+function siteSearchSnippetSource(section, terms, phrase) {
+  const text = String(section?.text || '');
+  const passages = section?.passages?.length ? section.passages : [text];
+  if (phrase) {
+    const quoted = passages.find(passage => matchesSiteSearchPhrase(passage, phrase));
+    if (quoted) return quoted;
+    if (matchesSiteSearchPhrase(text, phrase)) return text;
+  }
+  const longest = passages.reduce((left, right) => right.length > left.length ? right : left, '');
+  let best = '';
+  let bestCount = 0;
+  for (const passage of passages) {
+    const normalized = normalizeSiteSearch(passage);
+    const count = terms.filter(term => normalized.includes(term)).length;
+    if (count > bestCount || count && count === bestCount && passage.length > best.length) {
+      best = passage;
+      bestCount = count;
+    }
+  }
+  if (!best) return longest;
+  return best.length < 40 && longest.length >= 40 ? `${best} · ${longest}` : best;
+}
+
+const FIELD_WEIGHTS = [80, 60, 40, 4];
+const LEVEL_FACTORS = [0, 1, 3, 4];
+
+// 3: a whole word, 2: the start of a word, 1: inside a word, 0: absent.
+function siteSearchMatchLevel(field, term) {
+  if (!field.includes(term)) return 0;
+  const padded = ` ${field} `;
+  if (padded.includes(` ${term} `)) return 3;
+  return padded.includes(` ${term}`) ? 2 : 1;
+}
+
+// Complete phrases first, then results where more query words begin a word
+// ("rce" as a word before "resource"). Within such a tier, every further result
+// of one kind is discounted, so a run of similar cards cannot bury an article.
+function rankSiteSearchResults(results) {
+  const compare = (left, right) => left < right ? -1 : left > right ? 1 : 0;
+  const tier = result => `${Number(result.phraseMatch)}:${result.wordStarts}`;
+  results.sort((left, right) => Number(right.phraseMatch) - Number(left.phraseMatch) || right.wordStarts - left.wordStarts ||
+    right.score - left.score || compare(left.title.toLowerCase(), right.title.toLowerCase()) || compare(left.url, right.url));
+  const ranked = [];
+  for (let start = 0; start < results.length;) {
+    let end = start;
+    while (end < results.length && tier(results[end]) === tier(results[start])) end += 1;
+    const remaining = results.slice(start, end);
+    const seen = new Map();
+    const adjusted = result => result.score / (1 + 0.25 * (seen.get(result.kind) || 0));
+    while (remaining.length) {
+      let best = 0;
+      for (let index = 1; index < remaining.length; index += 1) {
+        if (adjusted(remaining[index]) > adjusted(remaining[best])) best = index;
+      }
+      const [picked] = remaining.splice(best, 1);
+      seen.set(picked.kind, (seen.get(picked.kind) || 0) + 1);
+      ranked.push(picked);
+    }
+    start = end;
+  }
+  return ranked;
 }
 
 function siteSearchTextTarget(document, section, query, terms, pageText) {
@@ -188,19 +262,21 @@ export function searchSite(documents, value, { limit } = {}) {
       ...section, normalizedHeading: normalizeSiteSearch(section.heading), normalizedText: normalizeSiteSearch(section.text),
       phraseMatch: matchesSiteSearchPhrase(section.heading, phrase) || matchesSiteSearchPhrase(section.text, phrase)
     }));
-    const fieldsFor = term => [
-      title.includes(term), tags.includes(term),
-      sections.some(section => section.normalizedHeading.includes(term)),
-      sections.some(section => section.normalizedText.includes(term))
-    ];
-    if (!terms.every(term => fieldsFor(term).some(Boolean))) return [];
-    const score = terms.reduce((sum, term) => sum + fieldsFor(term).reduce((fieldSum, matches, index) => fieldSum + (matches ? [80, 60, 40, 4][index] : 0), 0), 0);
+    const levels = terms.map(term => [
+      siteSearchMatchLevel(title, term), siteSearchMatchLevel(tags, term),
+      Math.max(0, ...sections.map(section => siteSearchMatchLevel(section.normalizedHeading, term))),
+      Math.max(0, ...sections.map(section => siteSearchMatchLevel(section.normalizedText, term)))
+    ]);
+    if (!levels.every(fields => fields.some(Boolean))) return [];
+    const score = levels.reduce((sum, fields) => sum + fields.reduce((fieldSum, level, index) => fieldSum + FIELD_WEIGHTS[index] * LEVEL_FACTORS[level], 0), 0);
     const metadataPhrase = matchesSiteSearchPhrase(document.title, phrase) || matchesSiteSearchPhrase(document.tags.join(' '), phrase);
-    const sectionTerms = terms.filter(term => !title.includes(term) && !tags.includes(term));
+    const sectionTerms = terms.filter((_, index) => !levels[index][0] && !levels[index][1]);
     let best;
     let bestScore = -1;
     for (const section of sections) {
-      const sectionScore = sectionTerms.reduce((sum, term) => sum + (section.normalizedHeading.includes(term) ? 40 : 0) + (section.normalizedText.includes(term) ? 4 : 0), 0);
+      const sectionScore = sectionTerms.reduce((sum, term) => sum +
+        FIELD_WEIGHTS[2] * LEVEL_FACTORS[siteSearchMatchLevel(section.normalizedHeading, term)] +
+        FIELD_WEIGHTS[3] * LEVEL_FACTORS[siteSearchMatchLevel(section.normalizedText, term)], 0);
       if (best && (best.phraseMatch && !section.phraseMatch || best.phraseMatch === section.phraseMatch && sectionScore <= bestScore)) continue;
       best = section;
       bestScore = sectionScore;
@@ -208,15 +284,15 @@ export function searchSite(documents, value, { limit } = {}) {
     return [{
       title: document.title, kind: document.kind, icon: document.icon, heading: best?.heading || '',
       url: (sectionTerms.length || !metadataPhrase && best?.phraseMatch) && best?.anchor ? `${document.url.split('#')[0]}#${best.anchor}` : document.url,
-      snippet: siteSearchSnippet(best?.text, terms, value), score,
+      snippet: siteSearchSnippet(siteSearchSnippetSource(best, terms, phrase), terms, value), score,
       textTarget: siteSearchTextTarget(document, best, value, terms, pageTexts.get(document.url.split('#')[0])),
-      phraseMatch: metadataPhrase || sections.some(section => section.phraseMatch)
+      phraseMatch: metadataPhrase || sections.some(section => section.phraseMatch),
+      wordStarts: levels.filter(fields => Math.max(...fields) >= 2).length
     }];
   });
-  const compare = (left, right) => left < right ? -1 : left > right ? 1 : 0;
-  const sorted = results.sort((left, right) => Number(right.phraseMatch) - Number(left.phraseMatch) || right.score - left.score || compare(left.title.toLowerCase(), right.title.toLowerCase()) || compare(left.url, right.url));
+  const sorted = rankSiteSearchResults(results);
   const limited = Number.isInteger(limit) ? sorted.slice(0, Math.max(limit, 0)) : sorted;
-  return limited.map(({ phraseMatch, ...result }) => result);
+  return limited.map(({ phraseMatch, wordStarts, ...result }) => result);
 }
 
 export function loadSiteSearchIndex() {
@@ -247,12 +323,14 @@ export function initializeSiteSearch(root) {
   const retry = root.querySelector('[data-site-search-retry]');
   const wrapper = root.querySelector('.search-wrapper');
   const clearButton = root.querySelector('[data-site-search-clear]');
+  const hints = root.querySelector('[data-site-search-hints]');
   let timer;
   let revision = 0;
 
   function syncInputState() {
     const filled = input.value !== '';
     wrapper?.classList.toggle('is-filled', filled);
+    if (hints) hints.hidden = filled;
     if (clearButton) {
       clearButton.hidden = !filled;
       clearButton.disabled = !filled;

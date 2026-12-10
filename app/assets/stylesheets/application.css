@@ -12,7 +12,8 @@ body {
     }
 }
 
-[hidden] {
+/* hidden="until-found" must stay in the layout tree so find-in-page can reveal it. */
+[hidden]:not([hidden="until-found"]) {
     display: none !important;
 }
 

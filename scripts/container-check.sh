@@ -14,7 +14,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-container_id="$(docker run --detach --publish 127.0.0.1::80 --env SECRET_KEY_BASE_DUMMY=1 "$image")"
+container_id="$(docker run --detach --publish 127.0.0.1::80 --env RAILS_ASSUME_SSL=1 "$image")"
 port="$(docker port "$container_id" 80/tcp | sed 's/.*://')"
 healthy=false
 for ((attempt = 0; attempt < 60; attempt++)); do

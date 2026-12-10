@@ -42,7 +42,7 @@ class ContentIndex
 
   def all_items
     @all_items ||= repository.cached_collection(:timeline) do
-      merged_timeline_items(post_items + about_items + timeline_event_items).sort_by { |item| -item[:published].to_i }
+      batched_cve_items(merged_timeline_items(post_items + about_items + timeline_event_items)).sort_by { |item| -item[:published].to_i }
     end
   end
 
@@ -253,6 +253,41 @@ class ContentIndex
       tags: tags,
       search_text: search_text,
       merged_item_ids: group.map { |item| item[:id] }
+    )
+  end
+
+  # Findings in one project published on the same day read as one event. They
+  # become a single entry that lists each CVE, so a batch of twenty does not
+  # push everything else off the page.
+  def batched_cve_items(items)
+    batches = items.select { |item| item[:kind] == "cve" && item[:merged_item_ids].blank? && item[:published] }
+                   .group_by { |item| [ item[:title], item[:published].to_date ] }
+                   .values.select(&:many?)
+    batched = batches.flatten(1).to_set { |item| item[:id] }
+
+    items.reject { |item| batched.include?(item[:id]) } + batches.map { |batch| cve_batch_item(batch) }
+  end
+
+  def cve_batch_item(batch)
+    first = batch.first
+    tags = ContentTagTaxonomy.canonical_values(batch.flat_map { |item| item[:tags] })
+    first.merge(
+      id: "about-cve-batch-#{first[:title].parameterize}-#{first[:published].to_date.iso8601}",
+      description: "#{batch.length} CVEs published together",
+      link: nil,
+      url: "/about#cves",
+      tags: tags,
+      search_text: search_text_for(batch.map { |item| item[:search_text] }),
+      merged_item_ids: batch.map { |item| item[:id] },
+      batch: batch.map do |item|
+        severity = item[:tags].find { |tag| ContentTagTaxonomy.group_for(tag) == :severity }
+        {
+          identifier: item[:tags].find { |tag| ContentVulnerabilityTag.cve?(tag) },
+          title: item[:description],
+          url: item[:link],
+          severity: severity
+        }
+      end
     )
   end
 

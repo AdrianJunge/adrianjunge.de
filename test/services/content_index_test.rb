@@ -68,7 +68,7 @@ class ContentIndexTest < ActiveSupport::TestCase
     assert_not_includes ids, about_challenge_id
     assert item
     assert_equal "writeup", item[:kind]
-    assert_equal "/ctf/democtf/Space%20Writeup", item[:link]
+    assert_equal "/ctf/democtf/space-writeup", item[:link]
     assert_includes item[:kind_labels], { label: "CTF writeup", tag_value: "CTF writeup" }
     assert_not_includes item[:kind_labels], { label: "Created CTF challenge", tag_value: AuthoredChallenge::FILTER_LABEL }
     assert_includes item[:tags], AuthoredChallenge::FILTER_LABEL
@@ -204,7 +204,7 @@ class ContentIndexTest < ActiveSupport::TestCase
     assert_equal "Feb 2024", items.fetch("blog-gamma-post")[:display_date]
     assert_equal "2025", items.fetch("about-cve-fixture-cve")[:display_date]
     assert_equal "Feb 2026", items.fetch("blog-alpha-post")[:display_date]
-    assert_equal "2023–2024", items.fetch("about-talk-fixture-talk-first")[:display_date]
+    assert_equal "2023 – 2024", items.fetch("about-talk-fixture-talk-first")[:display_date]
     assert_equal Time.zone.local(2026, 2, 28), items.fetch("blog-alpha-post")[:published]
   end
 
@@ -234,8 +234,8 @@ class ContentIndexTest < ActiveSupport::TestCase
     assert_equal [ 2023, 2024, 2025 ], period[:filter_years]
     assert_equal Time.zone.local(2023, 10, 1), period[:published]
     assert_equal "2023-10", period[:date_datetime]
-    assert_equal "Oct 2023–2025", period[:display_date]
-    assert_includes period[:search_text], "oct 2023–2025"
+    assert_equal "Oct 2023 – 2025", period[:display_date]
+    assert_includes period[:search_text], "oct 2023 – 2025"
     assert_equal [ 2024 ], milestones.first[:filter_years]
     items.reject { |item| item[:kind] == "timeline_event" }.each do |item|
       assert_equal [ item[:published].year ], item[:filter_years]

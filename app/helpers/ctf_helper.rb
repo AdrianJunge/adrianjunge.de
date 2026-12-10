@@ -31,6 +31,16 @@ module CtfHelper
     )
   end
 
+  # "GPNCTF writeups", but "CSCG CTF writeups".
+  def ctf_writeups_title(name)
+    name.to_s.match?(/ctf\z/i) ? "#{name} writeups" : "#{name} CTF writeups"
+  end
+
+  # The competition a writeup belongs to, which can be one edition of its event group.
+  def writeup_competition_label(info, event_name)
+    [ info["ctf"].presence || event_name, content_repository.ctf_event_year(info) ].compact.join("-")
+  end
+
   def render_ctf_event_card(name, event, filters)
     render_content_card(CtfEventCardPresenter.new(
       name: name, event: event, filters: filters,
@@ -208,14 +218,7 @@ module CtfHelper
 
     content_tag(:section, class: "writeup-hints writeup-hints-spoilers", aria: { label: "Hints" }) do
       safe_join([
-        content_tag(:div, class: "writeup-hints-summary") do
-          content_tag(:span, class: "writeup-hints-summary-content") do
-            safe_join([
-              content_tag(:span, "Hints", class: "writeup-hints-title"),
-              content_tag(:span, pluralize(hints.length, "hint"), class: "writeup-hints-count")
-            ])
-          end
-        end,
+        content_tag(:h2, "Hints", class: "writeup-hints-heading"),
         content_tag(:ol, class: "writeup-hints-list") do
           safe_join(hints.each_with_index.map do |hint, index|
             content_tag(:li, id: "writeup-hint-#{index + 1}", class: "writeup-hint-spoiler", data: { hint_spoiler: true }) do

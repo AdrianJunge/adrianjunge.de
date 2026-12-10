@@ -1,6 +1,4 @@
 class SearchController < ApplicationController
-  self.requires_modern_browser = false
-
   def data
     documents = SiteSearch.new(repository: content_repository).documents.map do |document|
       icon = document.fetch(:icon)

@@ -6,9 +6,13 @@ import re
 import subprocess
 
 
-IMAGE_PREFIXES = (b"scripts/images/", b"content/images/", b"app/assets/images/", b".github/workflows/")
+# Article files count: each article's link-preview card is drawn from its title.
+IMAGE_PREFIXES = (b"scripts/images/", b"content/images/", b"app/assets/images/", b".github/workflows/",
+                  b"app/assets/blog/posts/", b"app/assets/ctf/writeups/")
 IMAGE_FILES = {
     b".node-version",
+    b"app/assets/ctf/ctfs.json",
+    b"config/image_sources.sha256",
     b"config/image_variants.json",
     b"package.json",
     b"package-lock.json",

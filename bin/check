@@ -16,7 +16,7 @@ modes = {
   "images" => [ [ python, "-m", "unittest", "discover", "-s", "scripts/images", "-p", "test_*.py" ], [ python, "scripts/images/export.py", "--check", *image_options ] ],
   "production" => [ [ ruby, "bin/production-check" ] ],
   "performance" => [ [ ruby, "bin/production-check", "--performance" ] ],
-  "audit" => [ [ ruby, "bin/brakeman", "--no-pager" ], [ "bundle", "exec", "bundler-audit", "check", "--update" ], [ ruby, "bin/importmap", "audit" ], [ "npm", "audit", "--audit-level=high" ], [ "npm", "audit", "--prefix", "config/mathjax", "--audit-level=high" ] ]
+  "audit" => [ [ ruby, "bin/brakeman", "--no-pager" ], [ "bundle", "exec", "bundler-audit", "check", "--update" ], [ ruby, "bin/importmap", "audit" ], [ "npm", "audit", "--audit-level=high" ] ]
 }
 if (ARGV & %w[-h --help --list]).any?
   puts "Usage: bin/check [#{modes.keys.join(' | ')} | all] ..."

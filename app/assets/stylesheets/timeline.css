@@ -237,12 +237,9 @@
 }
 
 .timeline-page .content-card-date {
-    display: flex;
+    display: block;
     position: relative;
     z-index: 30;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
     color: rgba(226, 232, 240, 0.7);
     font-size: 0.78rem;
     font-weight: 800;
@@ -267,6 +264,117 @@
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+/* Several findings published together, listed inside one entry. The whole
+   entry opens and closes the list: the count line is the control, stretched
+   over the card, and the chips and links inside stay above it. */
+.timeline-page .timeline-content:has(.content-card-batch) {
+    position: relative;
+    cursor: pointer;
+}
+
+.timeline-page .content-card-batch {
+    width: 100%;
+    margin-top: 0.15rem;
+    text-align: start;
+}
+
+.timeline-page .content-card-batch > summary {
+    display: block;
+    cursor: pointer;
+    list-style: none;
+}
+
+/* The same filled arrow, in the same corner, as a card on the About page. */
+.timeline-page .content-card-batch-chevron {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    box-sizing: content-box;
+    padding: 0.625rem;
+    color: #dff7ff;
+    pointer-events: none;
+}
+
+.timeline-page .content-card-batch[open] .content-card-batch-chevron {
+    transform: rotate(180deg);
+}
+
+.timeline-page .content-card-batch > summary::-webkit-details-marker {
+    display: none;
+}
+
+.timeline-page .content-card-batch > summary::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+}
+
+/* Keyboard focus is shown on the entry the control covers. */
+.timeline-page .content-card-batch > summary:focus-visible {
+    outline: none;
+}
+
+.timeline-page .timeline-content:has(.content-card-batch > summary:focus-visible) {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 3px;
+}
+
+.timeline-page .content-card-batch-list {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline-page .content-card-batch-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid rgba(125, 211, 252, 0.14);
+}
+
+/* Above the control that covers the entry, so each finding opens its own page. */
+.timeline-page .content-card-batch-link {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+    color: rgba(226, 232, 240, 0.92);
+    text-decoration: none;
+}
+
+.timeline-page .content-card-batch-link:is(:hover, :focus-visible) .content-card-batch-title {
+    color: #7dd3fc;
+    text-decoration: underline;
+}
+
+.timeline-page .content-card-batch-link:focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 2px;
+    border-radius: 0.3rem;
+}
+
+.timeline-page .content-card-batch-id {
+    color: rgba(186, 230, 253, 0.72);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+
+.timeline-page .content-card-batch-title {
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
+.timeline-page .content-card-batch-severity {
+    flex: 0 0 auto;
 }
 
 @media (max-width: 720px) {

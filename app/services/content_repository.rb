@@ -6,7 +6,8 @@ class ContentRepository
   HIDDEN_CONTENT_VALUES = %w[1 true yes y on].freeze
   BLOG_SLUG_PATTERN = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
   CTF_EVENT_SLUG_PATTERN = BLOG_SLUG_PATTERN
-  CTF_WRITEUP_SLUG_PATTERN = /\A[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*\z/
+  # Writeup files keep readable names; their URL slug is the lowercase, hyphenated form.
+  CTF_WRITEUP_FILE_PATTERN = /\A[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*\z/
   CTF_ASSET_NAME_PATTERN = /\A[A-Za-z0-9][A-Za-z0-9._-]*\z/
   CTF_ASSET_ID_PATTERN = /\A[0-9a-f]{64}\z/
   EMPTY_COLLECTION = [].freeze
@@ -57,6 +58,11 @@ class ContentRepository
     @ctf_pdf_writeups_path = Pathname(ctf_pdf_writeups_path)
     @ctf_metadata = ctf_metadata_data.deep_stringify_keys unless ctf_metadata_data.nil?
     @cache_catalog = self.class == ContentRepository && ctf_metadata_data.nil?
+  end
+
+  # The URL slug of a writeup file: lowercase, with hyphens for spaces and underscores.
+  def self.canonical_slug(file_name)
+    file_name.to_s.downcase.gsub(/[ _]+/, "-")
   end
 
   def self.filter_tag_sort_key(value)
@@ -167,14 +173,15 @@ class ContentRepository
         root: ctf_base_path,
         pattern: ctf_base_path.join(event[:slug], "*.md")
       ).filter_map do |discovered_file|
-        slug = File.basename(discovered_file[:candidate], ".md")
-        validate_identifier!(slug, CTF_WRITEUP_SLUG_PATTERN, "CTF writeup slug")
+        file_name = File.basename(discovered_file[:candidate], ".md")
+        validate_identifier!(file_name, CTF_WRITEUP_FILE_PATTERN, "CTF writeup file name")
+        slug = self.class.canonical_slug(file_name)
 
         document = markdown_document(discovered_file[:canonical])
         meta = document[:metadata].deep_dup
         next if hidden_content?(meta)
 
-        meta["title"] = meta["title"].presence || slug.humanize
+        meta["title"] = meta["title"].presence || file_name.humanize
         meta["logo"] = event[:metadata]["logo"]
         meta["ctf_event_url"] = event[:metadata]["website"]
         published = parsed_time(meta["published"], fallback: parsed_time(legacy_year(meta), fallback: ContentDate::EPOCH))
@@ -185,7 +192,7 @@ class ContentRepository
           directory: event[:slug],
           slug: slug,
           published: published,
-          link: encoded_local_path("#{link_prefix}/#{event[:slug]}/#{slug}"),
+          link: "#{link_prefix}/#{event[:slug]}/#{slug}",
           document: document,
           source_path: discovered_file[:canonical],
           metadata: meta
@@ -304,6 +311,21 @@ class ContentRepository
     sources.flat_map do |source|
       public_send(source[:method]).map { |post| feed_post_from(post, source) }
     end.sort_by { |item| -item[:published].to_i }
+  end
+
+  # Other articles on the same topics, then from the same event, then of the
+  # same kind, newest first.
+  def related_posts(post, limit: 2)
+    categories = ContentTagTaxonomy.canonical_values(post[:categories]).map(&:downcase)
+    scored = (ctf_posts + blog_posts).filter_map do |candidate|
+      next if candidate[:link] == post[:link]
+
+      shared = (ContentTagTaxonomy.canonical_values(candidate[:categories]).map(&:downcase) & categories).length
+      same_event = post[:type] == "ctf" && candidate[:directory] == post[:directory]
+      score = shared * 3 + (same_event ? 2 : 0) + (candidate[:type] == post[:type] ? 1 : 0)
+      [ score, candidate ] if score.positive?
+    end
+    scored.sort_by { |score, candidate| [ -score, -candidate[:published].to_i, candidate[:link] ] }.first(limit).map(&:last)
   end
 
   def metadata_year(metadata)
@@ -666,14 +688,14 @@ class ContentRepository
   end
 
   def feed_post_from(post, source)
-    description = post[:description].presence || post[:body].to_s[0, 800]
-
     {
       source_key: source[:key].to_s,
       source_label: source[:label],
       type: post[:type],
       title: post[:title],
-      description: description.to_s,
+      description: post[:summary].to_s,
+      categories: Array(post[:categories]),
+      body: post[:body],
       link: post[:link],
       published: post[:published],
       modified: post[:modified],

@@ -15,7 +15,7 @@ xml.feed xmlns: "http://www.w3.org/2005/Atom" do
     xml.entry do
       xml.id              item[:guid]
       xml.title           item[:title]
-      xml.category        term: item[:source]
+      item[:categories].each { |category| xml.category term: category }
       xml.link            rel: "alternate", href: item[:link]
       xml.updated         item[:modified].iso8601
       xml.published       item[:pub_date].iso8601
@@ -25,8 +25,9 @@ xml.feed xmlns: "http://www.w3.org/2005/Atom" do
           xml.uri author[:url] if author[:url].present?
         end
       end
-      xml.summary         type: "html" do
-        xml.cdata!        item[:description].to_s
+      xml.summary         item[:description].to_s
+      xml.content         type: "html" do
+        xml.cdata!        item[:content].to_s
       end
     end
   end

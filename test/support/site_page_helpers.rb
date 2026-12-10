@@ -460,6 +460,9 @@ module SitePageHelpers
   def timeline_vulnerability_case(predicate)
     groups = {}
     timeline_items.each do |item|
+      # A batch of findings lists its CVEs inside the card rather than as pills.
+      next if predicate == :cve? && item[:batch].present?
+
       Array(item[:tags]).select { |tag| ContentVulnerabilityTag.public_send(predicate, tag) }.each do |tag|
         key = tag.downcase
         groups[key] ||= { label: tag, items: [] }

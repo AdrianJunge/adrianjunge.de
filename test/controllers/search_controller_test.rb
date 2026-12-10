@@ -95,7 +95,7 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     with_stubbed_content_repository(repository) do
       get post[:link]
       assert_response :success
-      header = css_select(".writeup-year, .writeup-title, .writeup-authors-article, .post-meta-line")
+      header = css_select(".writeup-title, .post-meta-line")
       visible_passages = header.flat_map { |node| SiteSearchPassages.extract(node) }
       assert_equal visible_passages, document[:sections].first[:passages].first(visible_passages.length)
       assert_select ".writeup-authors-article .content-author-list", text: "nrg, the_moon_guy"

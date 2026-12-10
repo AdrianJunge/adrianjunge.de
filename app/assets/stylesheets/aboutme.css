@@ -591,47 +591,6 @@ a.aboutme-stat:focus-visible {
     text-underline-offset: 0.22em;
 }
 
-.aboutme-finding-summary a.aboutme-finding-advisory-link {
-    display: inline;
-    margin-left: -0.22rem;
-    padding: 0.18rem 0.4rem 0.18rem 0.58rem;
-    border-left: 3px solid rgba(125, 211, 252, 0.72);
-    border-radius: 0.42rem;
-    color: #e0f2fe;
-    background: linear-gradient(90deg, rgba(10, 150, 200, 0.2), rgba(110, 197, 250, 0.05));
-    box-decoration-break: slice;
-    -webkit-box-decoration-break: slice;
-    font-weight: 800;
-    text-decoration: none;
-    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.aboutme-finding-summary a.aboutme-finding-advisory-link::after {
-    display: inline-block;
-    width: 0.42rem;
-    height: 0.42rem;
-    margin-left: 0.42rem;
-    border-top: 2px solid currentColor;
-    border-right: 2px solid currentColor;
-    content: "";
-    opacity: 0.74;
-    transform: translateY(-0.06rem) rotate(45deg);
-    transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.aboutme-finding-summary a.aboutme-finding-advisory-link:hover,
-.aboutme-finding-summary a.aboutme-finding-advisory-link:focus-visible {
-    border-left-color: rgba(165, 243, 252, 0.86);
-    color: #7dd3fc;
-    background: linear-gradient(90deg, rgba(10, 150, 200, 0.3), rgba(110, 197, 250, 0.08));
-    text-decoration: none;
-}
-
-.aboutme-finding-summary a.aboutme-finding-advisory-link:hover::after,
-.aboutme-finding-summary a.aboutme-finding-advisory-link:focus-visible::after {
-    opacity: 1;
-}
-
 .aboutme-timeline {
     --aboutme-timeline-axis: calc(0.62rem + 1px);
     --aboutme-timeline-dot-radius: calc(0.35rem + 2px);
@@ -985,25 +944,6 @@ a.aboutme-stat:focus-visible {
 .aboutme-section-title::before {
     display: none;
     content: none;
-}
-
-.aboutme-section-title::after {
-    display: inline-block;
-    width: 0.58rem;
-    height: 0.58rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    content: "";
-    margin-left: 0.55rem;
-    opacity: 0.78;
-    transform: rotate(45deg);
-    transition: transform 140ms ease, opacity 140ms ease;
-    vertical-align: 0.12em;
-}
-
-.aboutme-section[open] .aboutme-section-title::after {
-    opacity: 1;
-    transform: rotate(225deg);
 }
 
 .aboutme-section-header:focus-visible {

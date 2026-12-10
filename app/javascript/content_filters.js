@@ -27,18 +27,29 @@ function normalizeSearchWords(value) {
     .filter(Boolean);
 }
 
-function orderedCharacterMatch(queryTerm, valueTerm) {
+// At most one insertion, deletion, substitution or swap of neighbours.
+function withinOneEdit(left, right) {
+  if (Math.abs(left.length - right.length) > 1) return false;
+  let start = 0;
+  while (start < left.length && left[start] === right[start]) start += 1;
+  const leftRest = left.slice(start);
+  const rightRest = right.slice(start);
+  if (leftRest.length > rightRest.length) return leftRest.slice(1) === rightRest;
+  if (leftRest.length < rightRest.length) return leftRest === rightRest.slice(1);
+  return leftRest.slice(1) === rightRest.slice(1) ||
+    (leftRest[0] === rightRest[1] && leftRest[1] === rightRest[0] && leftRest.slice(2) === rightRest.slice(2));
+}
+
+// A typed word matches the start of a card word. Longer queries may also sit
+// inside a word ("script" in "javascript") or contain one typo; short ones
+// may not, so "rce" does not match "resource" or "experience".
+function searchTermMatches(queryTerm, valueTerm) {
   if (queryTerm === '') return true;
 
   const valueText = normalizeSearchValue(valueTerm);
-  let queryIndex = 0;
-
-  for (const character of valueText) {
-    if (character === queryTerm[queryIndex]) queryIndex += 1;
-    if (queryIndex === queryTerm.length) return true;
-  }
-
-  return false;
+  if (valueText.startsWith(queryTerm)) return true;
+  if (queryTerm.length >= 4 && valueText.includes(queryTerm)) return true;
+  return queryTerm.length >= 5 && withinOneEdit(queryTerm, valueText);
 }
 
 function searchTermsFrom(text, tags) {
@@ -62,7 +73,7 @@ function matchesSearchQuery(query, terms) {
 function matchesSearchTerms(queryTerms, terms) {
   if (queryTerms.length === 0) return true;
 
-  return queryTerms.every(queryTerm => terms.some(term => orderedCharacterMatch(queryTerm, term)));
+  return queryTerms.every(queryTerm => terms.some(term => searchTermMatches(queryTerm, term)));
 }
 
 function tokensFrom(value) {
@@ -231,6 +242,7 @@ function initFilterPanel(panel) {
   const view = panel.querySelector(`[data-filter-view="${scope}"]`);
   const clear = panel.querySelector(`[data-filter-clear="${scope}"]`);
   const reset = document.querySelector(`[data-filter-reset="${scope}"]`);
+  const fullText = document.querySelector(`[data-filter-full-text="${scope}"]`);
   const count = document.querySelector(`[data-filter-count="${scope}"]`);
   const empty = document.querySelector(`[data-filter-empty="${scope}"]`);
   const resultContainers = Array.from(document.querySelectorAll(`[data-filter-results="${scope}"]`));
@@ -368,6 +380,12 @@ function initFilterPanel(panel) {
       reset.setAttribute('aria-hidden', (!resetVisible).toString());
       reset.tabIndex = resetVisible ? 0 : -1;
     }
+    if (fullText) {
+      // The list only knows each card. The site search also reads the articles.
+      const typed = search ? search.value.trim() : '';
+      fullText.hidden = typed === '';
+      if (typed) fullText.textContent = `Search all pages for “${typed}”`;
+    }
     if (updateUrl) writeStateToUrl(query, selectedYear, options.replace === true);
     document.dispatchEvent(new CustomEvent('content:filters-applied', {
       detail: { scope, visible, total: cards.length }
@@ -394,6 +412,12 @@ function initFilterPanel(panel) {
       activeTags.clear();
       applyFilters();
       search?.focus();
+    });
+  }
+
+  if (fullText && search) {
+    fullText.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('site-search:open', { detail: { query: search.value.trim() } }));
     });
   }
 
@@ -467,7 +491,7 @@ export {
   normalizeSearchValue,
   normalizeSearchWords,
   normalizeToken,
-  orderedCharacterMatch,
+  searchTermMatches,
   searchTermsFrom,
   splitParamTags,
   tagValuesFromParams,

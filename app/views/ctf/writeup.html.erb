@@ -3,7 +3,7 @@
 <% content_for :head do %>
   <% writeup_section = @ctf_info["ctf"].presence || @ctf_name %>
   <% writeup_title = "#{@ctf_info["title"]} - #{writeup_section} writeup" %>
-  <% writeup_description = @article_post[:description].presence || "Writeup for #{@ctf_info["title"]} from #{writeup_ctf_year(@ctf_info)} CTF." %>
+  <% writeup_description = @article_post[:summary].presence || "Writeup for #{@ctf_info["title"]} from #{writeup_ctf_year(@ctf_info)} CTF." %>
   <% writeup_tags = (Array(@ctf_info["categories"]) + [ @ctf_name ]).map(&:to_s).reject(&:blank?).uniq %>
   <%= seo_meta_tags(
         title: writeup_title,
@@ -15,6 +15,8 @@
         tags: writeup_tags,
         section: writeup_section,
         authors: @article_authors,
+        image: article_social_image(@article_post),
+        image_alt: article_social_image_alt(@article_post),
         json_ld: seo_article_schema(
           title: writeup_title,
           description: writeup_description,
@@ -22,42 +24,40 @@
           published: @published_time,
           modified: @modified_time,
           tags: writeup_tags,
-          image: SeoHelper::DEFAULT_IMAGE,
+          image: article_social_image(@article_post),
           section: writeup_section,
           authors: @article_authors
         ),
         breadcrumbs: [
           { title: "Home", link: root_path },
           { title: "CTF", link: ctf_path },
-          { title: (@ctf_name.presence || @which).to_s.upcase, link: "/ctf/#{@which}" },
+          { title: @ctf_name, link: "/ctf/#{@which}" },
           { title: @ctf_info["title"], link: request.path }
         ]
       ) %>
 <% end %>
 
 
-<%= render layout: "shared/article_shell", locals: { headings: @headings, word_total: @ctf_info["word_count"], has_math: @has_math } do %>
-    <% writeup_ctf_label = [ (@ctf_name.presence || @which).to_s.upcase, writeup_ctf_year(@ctf_info) ].compact.join("-") %>
+<%= render layout: "shared/article_shell", locals: { headings: @headings, word_total: @ctf_info["word_count"] } do %>
+    <% writeup_ctf_label = writeup_competition_label(@ctf_info, @ctf_name) %>
     <% writeup_ctf_url = writeup_event_url(@ctf_info, fallback: @ctf["website"]) %>
-    <p class="writeup-year text-white text-center">
-      <% if writeup_ctf_url.present? %>
-        <%= link_to writeup_ctf_label,
-                    writeup_ctf_url,
-                    class: "writeup-year-link",
-                    target: "_blank",
-                    rel: "noopener noreferrer" %>
-      <% else %>
-        <%= writeup_ctf_label %>
-      <% end %>
-    </p>
     <h1 class="writeup-title text-white text-center"><%= @ctf_info["title"] %></h1>
-    <% if writeup_author_entries.any? %>
-      <p class="writeup-authors-article blog-post-authors">
-        <span>Challenge by</span>
-        <span class="content-author-list"><%= safe_join(writeup_author_entries.map { |author| content_author_node(author) }, ", ") %></span>
-      </p>
-    <% end %>
+    <%# Event, challenge authors, date and length share the one line under the title. %>
+    <% event_item = if writeup_ctf_url.present?
+         link_to(writeup_ctf_label, writeup_ctf_url, class: "post-meta-item writeup-year-link", target: "_blank", rel: "noopener noreferrer")
+       else
+         content_tag(:span, writeup_ctf_label, class: "post-meta-item")
+       end %>
+    <% authors_item = if writeup_author_entries.any?
+         content_tag(:span, class: "post-meta-item writeup-authors-article blog-post-authors") do
+           safe_join([
+             content_tag(:span, "Challenge by"),
+             content_tag(:span, safe_join(writeup_author_entries.map { |author| content_author_node(author) }, ", "), class: "content-author-list")
+           ], " ")
+         end
+       end %>
     <%= render "shared/post_meta",
+               lead_items: [ event_item, authors_item ],
                date: @ctf_info["published"],
                reading_time: @ctf_info["reading_time_label"],
                extra_items: [ writeup_challenge_stats_label(@ctf_info) ] %>
@@ -98,13 +98,13 @@
               <%= link_to ctf_file_download_path(@challenge_file[:id]),
                           class: "download-btn ui-article-action",
                           target: "_blank",
-                          rel: "noopener",
-                          aria: { label: "Download #{@challenge_file[:basename]}" } do %>
+                          rel: "noopener" do %>
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M12 3v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                   <path d="M8 11l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                   <path d="M21 21H3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
+                <span class="visually-hidden">Download</span>
                 <%= @challenge_file[:basename] %> - <%= number_to_human_size(@challenge_file[:size]) %>
               <% end %>
             <% end %>
@@ -144,4 +144,6 @@
     <%= render "shared/article_navigation",
                previous_item: @previous_writeup,
                next_item: @next_writeup %>
+
+    <%= render "shared/article_footer", related: @related_posts %>
 <% end %>

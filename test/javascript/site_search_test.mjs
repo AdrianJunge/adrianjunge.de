@@ -17,6 +17,14 @@ test('client and server share ranking, accent handling, all-word matching and se
   assert.equal(search.searchQuery('x'.repeat(300)).length, 200);
 });
 
+test('whole words, word starts and a mix of result kinds rank as the shared contract describes', () => {
+  for (const example of cases.ranking_cases) {
+    const results = search.searchSite(example.documents, example.q);
+    assert.deepEqual(results.map(result => result.url), example.urls, example.why);
+    if (example.snippet) assert.equal(results[example.snippet_at || 0].snippet, example.snippet, example.why);
+  }
+});
+
 test('snippets expose matching context as plain text with bounded length', () => {
   const text = 'Intro. '.repeat(80) + 'Needle <em>example</em>. ' + 'Ending. '.repeat(80);
   const snippet = search.siteSearchSnippet(text, ['needle']);
@@ -159,7 +167,7 @@ test('global results are not silently truncated and replace existing fragments f
 test('multi-author searches target one rendered name instead of crossing flex items', () => {
   for (const label of ['Challenge by', 'Article by']) {
     const passages = [label, 'nrg', ',', 'the_moon_guy'];
-    const document = { title: 'Fantastic Doom', kind: 'CTF writeup', url: '/ctf/ehax/Fantastic%20Doom', tags: [],
+    const document = { title: 'Fantastic Doom', kind: 'CTF writeup', url: '/ctf/ehax/fantastic-doom', tags: [],
       sections: [{ heading: '', anchor: null, text: passages.join(' '), passages }] };
     for (const query of ['nrg, the_moon_guy', 'nrg the_moon_guy', 'the_moon_guy', 'the_moon']) {
       const result = search.searchSite([document], query)[0];

@@ -101,7 +101,11 @@ test('native disclosures and hints stay readable without JavaScript', async ({ b
     await expect(page.locator('#cves')).toHaveAttribute('open', '');
     await page.locator('#cves .profile-card-details > summary').first().click();
     await expect(page.locator('#cves .aboutme-card-body').first()).toBeVisible();
-    await page.goto('/ctf/sekaictf/Fancy%20Web');
+    await page.goto('/ctf/sekaictf/fancy-web');
+    // Controls only a script can drive are not offered; folded code is shown in full.
+    await expect(page.locator('.copy-btn').first()).toBeHidden();
+    await expect(page.locator('.code-expand:visible, .article-progress:visible')).toHaveCount(0);
+    expect(await page.locator('.code-rest').evaluateAll(parts => parts.every(part => getComputedStyle(part).contentVisibility === 'visible' && getComputedStyle(part).display !== 'none'))).toBe(true);
     await expect(page.locator('.writeup-hint-spoiler-content')).toHaveCount(2);
     await expect(page.locator('.writeup-hint-spoiler-content').first()).toContainText('in_array');
     await expect(page.locator('.writeup-hint-spoiler-content').last()).toContainText('__toString');

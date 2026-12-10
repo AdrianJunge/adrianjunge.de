@@ -2,7 +2,9 @@ require "application_system_test_case"
 
 class TagConsistencyTest < ApplicationSystemTestCase
   test "record badges share typography and centered chevrons across About and timeline" do
-    entry = production_content_repository.about_entries(ApplicationController::ABOUTME_CVES_PATH).first
+    # A finding published on its own keeps its own timeline card; batches share one.
+    entries = production_content_repository.about_entries(ApplicationController::ABOUTME_CVES_PATH)
+    entry = entries.group_by { |finding| [ finding["title"], finding["timeline"].map { |event| event["date"] }.max ] }.values.find(&:one?).first
 
     [ 390, 1440 ].each do |width|
       page.current_window.resize_to(width, 1000)

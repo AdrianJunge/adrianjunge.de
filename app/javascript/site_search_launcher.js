@@ -114,14 +114,16 @@ function initializeSiteSearchLauncher() {
     }
   }
 
-  function openSearch(trigger) {
+  function openSearch(trigger, query = '') {
     if (dialog.open) return;
     resultFocusTarget = undefined;
     opener = trigger || document.activeElement;
     releasePageScroll = lockSiteSearchPageScroll();
     dialog.showModal();
     triggers.forEach(button => button.setAttribute('aria-expanded', 'true'));
-    dialog.querySelector('[data-site-search-query]').focus();
+    const input = dialog.querySelector('[data-site-search-query]');
+    if (query) input.value = query;
+    input.focus();
     updateSearch();
   }
 
@@ -136,6 +138,8 @@ function initializeSiteSearchLauncher() {
     event.preventDefault();
     openSearch();
   });
+  // Other controls, such as a list filter, can hand their query to the full-text search.
+  document.addEventListener('site-search:open', event => openSearch(document.activeElement, String(event.detail?.query || '')));
   dialog.querySelector('[data-site-search-form]').addEventListener('submit', event => {
     event.preventDefault();
     updateSearch();

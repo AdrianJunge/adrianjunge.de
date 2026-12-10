@@ -9,12 +9,13 @@ module SeoHelper
 
   def seo_meta_tags(title: nil, description: DEFAULT_DESCRIPTION, type: "website", canonical_path: nil,
                     noindex: false, published_time: nil, modified_time: nil, tags: [],
-                    section: nil, authors: [], json_ld: nil, breadcrumbs: nil)
+                    section: nil, authors: [], json_ld: nil, breadcrumbs: nil, image: nil, image_alt: SOCIAL_IMAGE_ALT)
     page_title = seo_title(title)
     page_description = seo_description(description)
     canonical = canonical_url(canonical_path)
-    image_url = seo_image_url(DEFAULT_IMAGE)
-    image_dimensions = ContentImageHelper.image_attributes(DEFAULT_IMAGE).slice(:width, :height)
+    image = image.presence || DEFAULT_IMAGE
+    image_url = seo_image_url(image)
+    image_dimensions = ContentImageHelper.image_attributes(image).slice(:width, :height)
     tag_values = Array(tags).map(&:to_s).reject(&:blank?)
     author_values = seo_author_names(authors)
 
@@ -31,10 +32,10 @@ module SeoHelper
       tag.meta(property: "og:image", content: image_url),
       tag.meta(property: "og:image:type", content: "image/png"),
       *image_dimensions.map { |axis, size| tag.meta(property: "og:image:#{axis}", content: size) },
-      tag.meta(property: "og:image:alt", content: SOCIAL_IMAGE_ALT),
+      tag.meta(property: "og:image:alt", content: image_alt),
       tag.meta(name: "twitter:card", content: "summary_large_image"),
       tag.meta(name: "twitter:image", content: image_url),
-      tag.meta(name: "twitter:image:alt", content: SOCIAL_IMAGE_ALT),
+      tag.meta(name: "twitter:image:alt", content: image_alt),
       tag.meta(name: "twitter:title", content: page_title),
       tag.meta(name: "twitter:description", content: page_description)
     ]
@@ -58,6 +59,17 @@ module SeoHelper
     meta_tags << json_ld_tag(schemas.length == 1 ? schemas.first : schemas) if schemas.any?
 
     safe_join(meta_tags, "\n")
+  end
+
+  # The link-preview card generated for an article by scripts/images/export.py,
+  # or nil (the site card) for one published since the last export.
+  def article_social_image(post)
+    path = post[:type] == "ctf" ? "social/ctf/#{post[:directory]}/#{post[:slug]}.png" : "social/blog/#{post[:slug]}.png"
+    path if ContentImageHelper.manifest.key?(path)
+  end
+
+  def article_social_image_alt(post)
+    "“#{post[:title]}” by #{SITE_AUTHOR} on #{SiteProfile.feed_title}."
   end
 
   def seo_website_schema(description: DEFAULT_DESCRIPTION)
@@ -114,7 +126,7 @@ module SeoHelper
       "headline" => seo_plain_text(title),
       "description" => seo_description(description),
       "url" => canonical_url(canonical_path),
-      "image" => seo_image_url(image),
+      "image" => seo_image_url(image.presence || DEFAULT_IMAGE),
       "author" => author_refs.length == 1 ? author_refs.first : author_refs,
       "publisher" => seo_person_reference
     }

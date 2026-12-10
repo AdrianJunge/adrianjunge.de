@@ -63,8 +63,9 @@ class KeyboardNavigationTest < ApplicationSystemTestCase
       assert_selector "##{id}[open] > summary:focus"
       assert_equal id, URI.parse(page.current_url).fragment
       press_key(:tab)
-      assert_selector "##{id} a:focus"
-      assert_equal true, page.evaluate_script("!document.activeElement.closest('[hidden], [inert], details:not([open])')")
+      # The CVE section leads with its project rows; other sections with a card link.
+      assert_selector "##{id} :is(a, summary):focus"
+      assert_equal true, page.evaluate_script("document.activeElement.checkVisibility() && !document.activeElement.closest('[hidden], [inert]')")
     end
   end
 

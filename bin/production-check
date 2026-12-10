@@ -17,7 +17,7 @@ require_relative "../scripts/support/openpgp_checks"
 require_relative "../app/models/site_profile"
 
 class ProductionCheck
-  ROUTES = %w[/ /about /blog /ctf /timeline /search/index.json /blog/java-strings /blog/climbing-stairs /ctf/cscg /ctf/cscg/Photoeditor /feed.xml /feed.atom /feed.json /sitemap.xml].freeze
+  ROUTES = %w[/ /about /blog /ctf /timeline /search/index.json /blog/java-strings /blog/climbing-stairs /ctf/cscg /ctf/cscg/photoeditor /feed.xml /feed.atom /feed.json /sitemap.xml].freeze
   EXCLUDED = %r{\A(?:\.git(?:/|\z)|\.bundle(?:/|\z)|\.env|\.venv|node_modules/|public/assets/|app/assets/builds/(?!\.keep\z)|tmp/|log/|storage/|config/master\.key\z|config/credentials/.*\.key\z)}
 
   def initialize(performance: false)
@@ -26,7 +26,10 @@ class ProductionCheck
     @reports = File.join(@root, "tmp/production-check")
     @performance = performance
     @environment = {
-      "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1",
+      # No secret is given: production has to start without one.
+      "RAILS_ENV" => "production", "SECRET_KEY_BASE" => nil, "SECRET_KEY_BASE_DUMMY" => nil, "RAILS_MASTER_KEY" => nil,
+      # The smoke server is reached over loopback HTTP, as behind a TLS proxy.
+      "RAILS_ASSUME_SSL" => "1",
       "BUNDLE_GEMFILE" => File.join(@snapshot, "Gemfile"),
       "BUNDLE_WITHOUT" => "development:test", "BUNDLE_FROZEN" => "true",
       "PIDFILE" => File.join(@snapshot, "tmp/pids/smoke.pid")
@@ -170,6 +173,10 @@ class ProductionCheck
         assets.concat(JSON.parse(script.content).fetch("imports").values.select { |value| value.start_with?("/assets/") })
       end
     end
+    page = request(port, "/", gzip: true)
+    raise "Generated pages lack gzip delivery" unless page["content-encoding"] == "gzip"
+    raise "Generated pages set a cookie" if page["set-cookie"]
+    raise "Generated pages lack a Content-Security-Policy" if page["content-security-policy"].to_s.empty?
     assets.uniq.each do |path|
       response = request(port, path, head: true)
       expect_status(response, 200, path)

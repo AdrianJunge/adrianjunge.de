@@ -1,7 +1,11 @@
 Rails.application.routes.draw do
   content_slug = /[a-z0-9]+(?:-[a-z0-9]+)*/
-  writeup_slug = /[A-Za-z0-9]+(?:(?:%20|[ _-])[A-Za-z0-9]+)*/i
   asset_id = /[0-9a-f]{64}/
+
+  # One canonical host: www is an alias, not a second copy of the site.
+  constraints(host: "www.#{URI(SiteProfile.origin).host}") do
+    match "(*path)", via: :all, format: false, to: redirect(status: 301) { |_params, request| "#{SiteProfile.origin}#{request.fullpath}" }
+  end
 
   root "landing#index"
   get "/up", to: "rails/health#show", as: :rails_health_check
@@ -24,7 +28,7 @@ Rails.application.routes.draw do
   get "/ctf/:which", to: "ctf#which", constraints: { which: content_slug }, format: false
   get "/ctf/:which/:writeup",
       to: "ctf#writeup",
-      constraints: { which: content_slug, writeup: writeup_slug },
+      constraints: { which: content_slug, writeup: content_slug },
       format: false
 
   get "/timeline", to: "posts#timeline", as: :timeline

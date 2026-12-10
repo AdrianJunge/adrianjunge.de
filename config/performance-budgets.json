@@ -5,7 +5,7 @@
     { "path": "/timeline", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 75000, "requests": 38 } },
     { "path": "/blog/java-strings", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 100000, "requests": 35 } },
     { "path": "/about", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 75000, "requests": 35 } },
-    { "path": "/blog/climbing-stairs", "limits": { "script_bytes": 425000, "stylesheet_bytes": 50000, "image_bytes": 30000, "requests": 50 } },
-    { "path": "/ctf/umdctf/A%20Minecraft%20Movie", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 250000, "requests": 40 } }
+    { "path": "/blog/climbing-stairs", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 30000, "requests": 35 } },
+    { "path": "/ctf/umdctf/a-minecraft-movie", "limits": { "script_bytes": 25000, "stylesheet_bytes": 35000, "image_bytes": 250000, "requests": 40 } }
   ]
 }

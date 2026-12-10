@@ -155,7 +155,12 @@ class ArticlePagesTest < ApplicationSystemTestCase
       visit "/blog/java-strings"
       assert_no_selector "#toc[data-toc-enhanced]", visible: :all
       assert_no_selector ".article-toc-compact[open]"
-      assert_selector ".article-toc-compact > summary > [data-article-progress]", count: 1
+      # Controls that only scripts can drive are not shown: the reading meter
+      # would stay at zero and the copy and unfold buttons would do nothing.
+      assert_selector ".article-toc-compact > summary > [data-article-progress]", count: 1, visible: :all
+      assert_no_selector "[data-article-progress], .copy-btn, .code-expand"
+      assert_selector ".code-block .copy-btn", minimum: 1, visible: :all
+      assert_equal true, page.evaluate_script("[...document.querySelectorAll('.code-rest')].every(rest => rest.checkVisibility())")
       assert_no_selector "#toc-toggle"
       assert_no_selector "#toc > .article-back-link", visible: :all
       assert_no_selector ".back-button-floating" if width <= 1400
@@ -237,20 +242,37 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
     within find(".writeup-post-card", text: post[:title]) do
       assert_selector ".blog-post-challenge-stats", text: stats_label
-      assert_match(/min read\s*·\s*#{Regexp.escape(stats_label)}/, find(".blog-post-date").text.squish)
+      assert_match(/min read\s+#{Regexp.escape(stats_label)}/, find(".blog-post-date").text.squish)
     end
 
     visit post[:link]
 
-    assert_selector ".post-meta-line", text: /#{Regexp.escape(stats_label)}/
-    assert_selector ".post-meta-line .post-meta-separator", count: 2
-    assert_match(/min read\s*·\s*#{Regexp.escape(stats_label)}/, find(".post-meta-line").text.squish)
+    # One line under the title: event, challenge authors, date, length, then the stats.
+    event_label = "#{post[:which].upcase}-#{event_year}"
+    assert_selector ".writeup-title + .post-meta-line", text: /#{Regexp.escape(stats_label)}/
+    assert_no_selector ".writeup-year"
+    assert_match(/\A#{Regexp.escape(event_label)}\s.*#{Regexp.escape(ContentDate.display_label(post[:metadata].fetch("published")))}\s+\d+ min read\s+#{Regexp.escape(stats_label)}\z/i,
+                 find(".post-meta-line").text.squish)
+    dots = post_meta_dots
+    assert_equal all(".post-meta-line > .post-meta-group").length - 1, dots.length
+    assert dots.all? { |dot| dot["sameLine"] && dot["drawn"] }, "a dot between every two entries: #{dots.inspect}"
+    assert_equal 1, page.evaluate_script("new Set([...document.querySelectorAll('.post-meta-line > .post-meta-group')].map(group => { const box = group.getBoundingClientRect(); return Math.round((box.top + box.bottom) / 16); })).size"),
+                 "everything fits on one line on a desktop screen"
     assert_selector ".post-meta-line time[datetime='#{post[:metadata].fetch('published')}']",
                     text: ContentDate.display_label(post[:metadata].fetch("published"))
-    page.current_window.resize_to(390, 844)
-    assert_no_selector ".post-meta-line .post-meta-separator"
+    # On a phone the line wraps: the dots stay between neighbours, and no line starts or ends with one.
+    [ 390, 320 ].each do |width|
+      page.current_window.resize_to(width, 844)
+      dots = post_meta_dots
+      assert dots.any? { |dot| dot["sameLine"] } && dots.any? { |dot| !dot["sameLine"] }, "#{width}px: #{dots.inspect}"
+      dots.each do |dot|
+        assert_equal dot["sameLine"], dot["drawn"], "#{width}px: a dot only between two entries on one line: #{dots.inspect}"
+        assert_equal 0, dot["width"], "#{width}px: nothing is left where the line breaks" unless dot["sameLine"]
+      end
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 1
+    end
     assert_match(/min read\s+#{Regexp.escape(stats_label)}/, find(".post-meta-line").text.squish)
-    assert_selector ".writeup-year-link[href='#{event_url}'][target='_blank'][rel='noopener noreferrer']",
+    assert_selector ".post-meta-line .writeup-year-link[href='#{event_url}'][target='_blank'][rel='noopener noreferrer']",
                     text: /#{Regexp.escape(post[:which].upcase)}-#{Regexp.escape(event_year.to_s)}/
   end
 
@@ -413,8 +435,30 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
     assert_no_selector "details.writeup-hints", visible: :all
     assert_selector "section.writeup-hints.writeup-hints-spoilers"
-    assert_selector ".writeup-hints-summary", text: "Hints"
-    assert_selector ".writeup-hints-count", text: hint_count_label
+    assert_selector ".writeup-hints > h2.writeup-hints-heading", text: /\AHints\z/i
+    assert_no_selector ".writeup-hints", text: hint_count_label
+    # A part of the details panel like the description: the same label above, and no frame of its own.
+    look = <<~JS
+      (() => {
+        const section = document.querySelector(".article-meta-panel > .writeup-hints"), panel = section.parentElement.getBoundingClientRect();
+        const heading = section.querySelector(".writeup-hints-heading"), description = document.querySelector(".article-meta-panel .article-description-heading");
+        const style = getComputedStyle(section), text = document.createRange();
+        text.selectNodeContents(heading);
+        const label = text.getBoundingClientRect(), list = section.querySelector(".writeup-hints-list").getBoundingClientRect();
+        const type = element => { const s = getComputedStyle(element); return [s.color, s.fontSize, s.fontWeight, s.letterSpacing, s.lineHeight, s.textTransform].join(" "); };
+        const first = section.querySelector(".writeup-hint-spoiler").getBoundingClientRect(), box = section.getBoundingClientRect();
+        return { sameType: type(heading) === type(description), type: type(heading),
+                 frame: [style.borderTopWidth, style.borderLeftWidth, style.borderRightWidth, style.backgroundColor, style.boxShadow].join(" "),
+                 labelAbove: label.bottom <= list.top, fromStart: label.left - box.left, offCentre: Math.abs((label.left + label.right) / 2 - (box.left + box.right) / 2),
+                 hintsSpanSection: Math.abs(first.left - box.left) < 1 && Math.abs(first.right - box.right) < 1,
+                 sectionSpansPanelText: Math.abs(box.left - document.querySelector(".article-meta-panel .article-description").getBoundingClientRect().left) < 1 };
+      })()
+    JS
+    wide = page.evaluate_script(look)
+    assert wide["sameType"], "Hints is labelled like Description: #{wide['type']}"
+    assert_equal "0px 0px 0px rgba(0, 0, 0, 0) none", wide["frame"], "no box around the hints"
+    assert wide["labelAbove"] && wide["hintsSpanSection"] && wide["sectionSpansPanelText"], wide.inspect
+    assert_operator wide["fromStart"].abs, :<, 1, "the label starts with the hints on a wide screen"
     assert_selector ".writeup-hints-list .writeup-hint-spoiler.is-hidden", count: hints.length
     assert_selector ".writeup-hint-unhide", count: hints.length
     assert_equal true, page.evaluate_script(<<~JS)
@@ -451,6 +495,12 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
     inline_code = hints.join(" ")[/`([^`]+)`/, 1]
     assert_selector ".writeup-hint-spoiler-content[aria-hidden='true'] code", text: inline_code if inline_code
+
+    page.current_window.resize_to(390, 844)
+    phone = page.evaluate_script(look)
+    assert phone["sameType"] && phone["labelAbove"], phone.inspect
+    assert_operator phone["offCentre"], :<, 1, "on a phone the label is centred like the others"
+    page.current_window.resize_to(1440, 1200)
 
     spoiler_state = page.evaluate_script(<<~JS)
       (() => {
@@ -710,7 +760,7 @@ class ArticlePagesTest < ApplicationSystemTestCase
     assert_no_selector "#toc[hidden]", visible: :all
   end
 
-  test "article code blocks are centered and shrink to their content" do
+  test "article code blocks span the article column and wrap their lines" do
     page.current_window.resize_to(1440, 1200)
     visit ctf_post_with_code_block[:link]
 
@@ -718,18 +768,17 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
     metrics = page.evaluate_script(<<~JS)
       (() => {
-        const container = document.querySelector(".writeup-container");
-        const block = document.querySelector(".code-block");
+        const column = document.querySelector(".writeup-container > .markdown-content").getBoundingClientRect();
         const pre = document.querySelector(".code-block pre.highlight");
-        const containerRect = container.getBoundingClientRect();
-        const blockRect = block.getBoundingClientRect();
         const style = window.getComputedStyle(pre.querySelector(".code-line-content"));
 
         return {
-          blockWidth: Math.round(blockRect.width),
-          containerWidth: Math.round(containerRect.width),
-          blockCenter: Math.round(blockRect.left + (blockRect.width / 2)),
-          containerCenter: Math.round(containerRect.left + (containerRect.width / 2)),
+          blocks: [...document.querySelectorAll(".writeup-container > .markdown-content > .code-block")].map((block) => {
+            const rect = block.getBoundingClientRect();
+            return { left: rect.left, width: rect.width };
+          }),
+          columnLeft: column.left,
+          columnWidth: column.width,
           whiteSpace: style.whiteSpace,
           overflowWrap: style.overflowWrap,
           codeLineCount: pre.querySelectorAll(".code-line").length,
@@ -740,8 +789,11 @@ class ArticlePagesTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_operator metrics["blockWidth"], :<, metrics["containerWidth"] * 0.95
-    assert_in_delta metrics["containerCenter"], metrics["blockCenter"], 2
+    assert_operator metrics["blocks"].length, :>, 1
+    metrics["blocks"].each do |block|
+      assert_in_delta metrics["columnWidth"], block["width"], 1, "short and long samples share the column's width"
+      assert_in_delta metrics["columnLeft"], block["left"], 1
+    end
     assert_equal "pre-wrap", metrics["whiteSpace"]
     assert_equal "anywhere", metrics["overflowWrap"]
     assert_operator metrics["codeLineCount"], :>, 0
@@ -769,7 +821,7 @@ class ArticlePagesTest < ApplicationSystemTestCase
     [ 320, 390, 1440 ].each do |width|
       page.current_window.resize_to(width, 1200)
 
-      [ "/blog/java-strings", "/ctf/gpnctf/Scanwich%20Station" ].each do |path|
+      [ "/blog/java-strings", "/ctf/gpnctf/scanwich-station" ].each do |path|
         visit path
         assert_selector ".code-block pre.highlight"
         assert_code_samples_fit_article("#{path} at #{width}px")
@@ -777,7 +829,7 @@ class ArticlePagesTest < ApplicationSystemTestCase
     end
   end
 
-  test "wrapped code preserves logical lines source whitespace and aligned line numbers" do
+  test "wrapped code preserves logical lines source whitespace and aligned line numbers, and long blocks fold without losing text" do
     fixture_repository = fixture_content_repository
     posts = [ fixture_repository.blog_posts.first, fixture_repository.ctf_posts.first ]
     lines = (1..102).map { |number| "line #{number}" }
@@ -787,7 +839,7 @@ class ArticlePagesTest < ApplicationSystemTestCase
     lines[4] = "    indented value"
     lines[5] = '<sample value="preserved"> & source'
     source = "#{lines.join("\n")}\n"
-    posts.each { |post| post[:body] = "# Code wrapping\n\n```text\n#{source}```\n" }
+    posts.each { |post| post[:body] = "# Code wrapping\n\n```python\n#{source}```\n\nShort:\n\n```text\nls -la\n```\n" }
 
     with_stubbed_content_repository(fixture_repository) do
       [ 320, 390, 1440 ].each do |width|
@@ -795,15 +847,24 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
         posts.each do |post|
           visit post[:link]
-          assert_selector ".code-block .code-line", count: lines.length, visible: :all
           context = "#{post[:type]} at #{width}px"
+          assert_selector ".code-block .code-line", count: lines.length + 1, visible: :all
+          assert_equal HtmlWithCopy::PREVIEW_LINES, shown_code_lines
+          assert_selector ".code-block[data-collapsible] .code-expand[aria-expanded='false']", text: "Show all #{lines.length} lines"
+          assert_no_selector ".code-block:not([data-collapsible]) .code-expand", visible: :all
+          assert_selector ".code-block[data-collapsible] .code-language", text: /python/i, visible: :all
+          assert_no_selector ".code-block:not([data-collapsible]) .code-language", visible: :all
           metrics = wrapped_code_metrics
-
-          assert_equal source, metrics["source"], "CSS wrapping must preserve the clipboard source: #{context}"
-          assert_equal lines, metrics["lines"], "Indentation and blank lines must survive rendering: #{context}"
+          assert_equal source, metrics["source"], "folding and wrapping must preserve the clipboard source: #{context}"
+          assert_equal lines, metrics["lines"], "indentation and blank lines must survive rendering: #{context}"
           assert_equal (1..lines.length).map(&:to_s), metrics["numbers"], context
           assert_code_samples_fit_article(context)
 
+          find(".code-block[data-collapsible] .code-expand").click
+          assert_selector ".code-block[data-collapsible] .code-expand[aria-expanded='true']", text: "Show fewer lines"
+          assert_equal lines.length, shown_code_lines
+          metrics = wrapped_code_metrics
+          assert_code_samples_fit_article("#{context}, unfolded")
           metrics["wrappedLines"].each do |line|
             assert_equal line["number"].to_json, line["numberContent"], context
             assert_operator line["rows"].length, :>, 1, "Long tokens must visibly wrap: #{context}"
@@ -818,10 +879,28 @@ class ArticlePagesTest < ApplicationSystemTestCase
             assert_in_delta line["lineHeight"], line["height"], 1, "Blank logical lines retain one row: #{context}"
           end
 
-          find(".code-block").scroll_to(:top)
+          find(".code-block[data-collapsible] .code-expand").click
+          assert_equal HtmlWithCopy::PREVIEW_LINES, shown_code_lines
+          find(".code-block[data-collapsible]").scroll_to(:top)
           page.save_screenshot(Rails.root.join("tmp", "article-code-wrap", "#{post[:type]}-#{width}.png"))
         end
       end
+    end
+  end
+
+  test "a link or search for text inside folded code reveals it" do
+    fixture_repository = fixture_content_repository
+    post = fixture_repository.blog_posts.first
+    post[:body] = "# Folded\n\n```text\n#{(1..60).map { |number| "entry #{number}" }.join("\n")}\nuniquefoldedneedle here\n```\n"
+
+    with_stubbed_content_repository(fixture_repository) do
+      visit post[:link]
+      assert_equal HtmlWithCopy::PREVIEW_LINES, shown_code_lines
+      assert_equal "until-found", find(".code-rest", visible: :all)["hidden"]
+      # What find-in-page and text-fragment links do when their match is folded away.
+      page.execute_script("document.querySelector('.code-rest').dispatchEvent(new Event('beforematch', { bubbles: true })); document.querySelector('.code-rest').removeAttribute('hidden')")
+      assert_selector ".code-block .code-line", text: "uniquefoldedneedle here"
+      assert_selector ".code-expand[aria-expanded='true']", text: "Show fewer lines"
     end
   end
 
@@ -864,11 +943,31 @@ class ArticlePagesTest < ApplicationSystemTestCase
 
   private
 
+  # One entry per separator in the line under the title: whether its two
+  # neighbours share a line, how wide it is, and whether it paints its dot.
+  def post_meta_dots
+    page.evaluate_script(<<~JS)
+      (() => {
+        const line = document.querySelector(".post-meta-line");
+        const middle = element => { const box = element.getBoundingClientRect(); return (box.top + box.bottom) / 2; };
+        const entries = [...line.querySelectorAll(":scope > .post-meta-group")];
+        return [...line.querySelectorAll(":scope > .post-meta-separator")].map((separator, index) => {
+          const width = separator.getBoundingClientRect().width;
+          return {
+            sameLine: Math.abs(middle(entries[index]) - middle(entries[index + 1])) < 6,
+            width: Math.round(width),
+            drawn: width > 8 && getComputedStyle(separator).backgroundImage.includes("radial-gradient")
+          };
+        });
+      })()
+    JS
+  end
+
   def assert_code_samples_fit_article(context)
     overflows = page.evaluate_script(<<~JS)
       (() => {
         const article = document.querySelector(".writeup-container").getBoundingClientRect();
-        return [...document.querySelectorAll(".code-block")].flatMap((block, index) => {
+        const failures = [...document.querySelectorAll(".code-block")].flatMap((block, index) => {
           const blockRect = block.getBoundingClientRect();
           const failures = [];
           if (blockRect.left < article.left - 1 || blockRect.right > article.right + 1) {
@@ -881,16 +980,23 @@ class ArticlePagesTest < ApplicationSystemTestCase
           }
           return failures;
         });
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) failures.push("the page scrolls sideways");
+        return failures;
       })()
     JS
 
     assert_equal [], overflows, context
   end
 
+  # Folded lines stay in the document for find-in-page, so count what is drawn.
+  def shown_code_lines
+    page.evaluate_script("[...document.querySelectorAll('.code-block[data-collapsible] .code-line')].filter(line => line.checkVisibility()).length")
+  end
+
   def wrapped_code_metrics
     page.evaluate_script(<<~JS)
       (() => {
-        const code = document.querySelector(".code-block pre code");
+        const code = document.querySelector(".code-block[data-collapsible] pre code");
         const lines = [...code.querySelectorAll(".code-line")];
         const wrappedLines = [1, 10, 100].map((number) => {
           const line = lines[number - 1];

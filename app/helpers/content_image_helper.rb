@@ -33,6 +33,12 @@ module ContentImageHelper
     attributes
   end
 
+  # The full-resolution file of an article screenshot that is displayed
+  # through smaller variants, or nil for images shown as they are.
+  def self.full_source(path)
+    manifest.dig(path.to_s, "full")
+  end
+
   def content_image_tag(path, **options)
     attributes = ContentImageHelper.image_attributes(path, sizes: options.delete(:sizes))
     source = attributes.delete(:src)

@@ -6,7 +6,9 @@
   ],
   "algorithm_cases": [
     { "query": "CAFE", "expected": ["cafe"] },
-    { "query": "prvlg", "expected": ["privilege"] },
+    { "query": "priv", "expected": ["privilege"] },
+    { "query": "prvlg", "expected": [] },
+    { "query": "priviledge", "expected": ["privilege"] },
     { "query": "pglvr", "expected": [] },
     { "query": "cwe787", "expected": ["cafe"] },
     { "query": "cve20990001", "expected": ["privilege"] },
@@ -15,7 +17,7 @@
     { "query": "", "year": "2025", "expected": ["cafe", "algorithms"] },
     { "query": "", "tags": ["web", "cwe-787"], "expected": ["cafe"] },
     { "query": "", "tags": ["web", "pwn"], "expected": [] },
-    { "query": "prvlg", "year": "2025", "expected": [] },
+    { "query": "priv", "year": "2025", "expected": [] },
     { "query": "", "expected": ["cafe", "privilege", "algorithms"] }
   ],
   "pages": [
@@ -24,7 +26,8 @@
       "cases": [
         { "params": {}, "titles": ["Alpha Research", "Gamma Notes", "Beta Algorithms"] },
         { "params": {"q": "ALPHA"}, "titles": ["Alpha Research"] },
-        { "params": {"q": "algrthms"}, "titles": ["Beta Algorithms"] },
+        { "params": {"q": "algo"}, "titles": ["Beta Algorithms"] },
+        { "params": {"q": "algrthms"}, "titles": [] },
         { "params": {"q": "smhtrgla"}, "titles": [] },
         { "params": {"year": "2024"}, "titles": ["Gamma Notes"] },
         { "params": {"tag": "Web", "year": "2025", "q": "research"}, "titles": ["Alpha Research"] },
@@ -34,7 +37,7 @@
     {
       "path": "/ctf", "scope": "ctfs", "title_selector": ".ctf-name", "total": 1,
       "cases": [
-        { "params": {"q": "dmctf"}, "titles": ["DEMOCTF"] },
+        { "params": {"q": "demo"}, "titles": ["DEMOCTF"] },
         { "params": {"q": "HIDDENCTF"}, "titles": [] },
         { "params": {"tag": "Pwn", "year": "2025"}, "titles": ["DEMOCTF"] }
       ]
@@ -43,7 +46,7 @@
       "path": "/ctf/democtf", "scope": "writeups", "title_selector": ".blog-post-title", "total": 3,
       "cases": [
         { "params": {}, "titles": ["Space Writeup", "Winning Writeup", "Middle Writeup"] },
-        { "params": {"q": "spce"}, "titles": ["Space Writeup"] },
+        { "params": {"q": "spac"}, "titles": ["Space Writeup"] },
         { "params": {"year": "2024"}, "titles": ["Winning Writeup", "Middle Writeup"] },
         { "params": {"tag": "Medium"}, "titles": ["Middle Writeup"] },
         { "params": {"tag": ["Pwn", "Hard"]}, "titles": ["Space Writeup"] },
@@ -62,7 +65,8 @@
         { "params": {"q": "certificate"}, "titles": ["Alpha Research"] },
         { "params": {"q": "cve20990001"}, "titles": ["Fixture Project"] },
         { "params": {"q": "cwe787"}, "titles": ["Fixture Project"] },
-        { "params": {"q": "wnng"}, "titles": ["Winning Writeup"] },
+        { "params": {"q": "winn"}, "titles": ["Winning Writeup"] },
+        { "params": {"q": "wnng"}, "titles": [] },
         { "params": {"tag": "CTF writeup", "year": "2024"}, "titles": ["Winning Writeup", "Middle Writeup"] },
         { "params": {"tag": "Web"}, "titles": ["Alpha Research", "Winning Writeup"] },
         { "params": {"q": "Hidden"}, "titles": [] }

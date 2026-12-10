@@ -163,18 +163,28 @@ class RefactoringTest < ApplicationSystemTestCase
     page.execute_script("localStorage.removeItem('terminal-open')")
   end
 
-  test "flagged equations render once and survive narrow-width relayout" do
-    visit "/blog/climbing-stairs"
-    assert_selector "[data-has-math='true'] .markdown-content mjx-container", minimum: 1, wait: 30
-    count = all(".markdown-content mjx-container").length
-    page.current_window.resize_to(390, 900)
-    assert_selector ".markdown-content mjx-container", count: count
-    assert_no_selector ".code-block mjx-container", visible: :all
-    resources = page.evaluate_script("performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('mathjax'))")
-    assert resources.any? { |name| name.start_with?("#{MathjaxDependencies.font_url}/") }
-    component_root = MathjaxDependencies.component_url.delete_suffix("tex-chtml.js")
-    assert resources.all? { |name| name.start_with?(component_root, "#{MathjaxDependencies.font_url}/") || name.include?("/assets") }, resources.inspect
-    assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 1
+  test "wide equations break into lines on a narrow screen instead of scrolling" do
+    shown = "[...document.querySelectorAll('.math-display > mjx-container')].filter(version => version.checkVisibility())"
+    [ "/ctf/cscg/kdf-dream", "/blog/climbing-stairs" ].each do |path|
+      page.current_window.resize_to(1440, 1000)
+      visit path
+      wrappers = all(".markdown-content .math-display", minimum: 1).length
+      # Wide enough for every equation: each shows its unbroken version.
+      assert_equal wrappers, page.evaluate_script("#{shown}.filter(version => !version.hasAttribute('data-until')).length")
+      heights = page.evaluate_script("#{shown}.map(version => version.getBoundingClientRect().height)")
+
+      [ 390, 320 ].each do |width|
+        page.current_window.resize_to(width, 900)
+        assert_equal wrappers, page.evaluate_script("#{shown}.length"), "exactly one version of each equation is shown at #{width}px"
+        narrow = page.evaluate_script("#{shown}.map(version => version.getBoundingClientRect().height)")
+        assert_operator narrow.zip(heights).count { |now, before| now > before + 4 }, :>=, 3, "wide equations gain lines at #{width}px"
+        scrolling = page.evaluate_script("[...document.querySelectorAll('mjx-container[display=\"true\"]')].filter(equation => equation.checkVisibility() && equation.scrollWidth > equation.clientWidth + 1).length")
+        assert_equal 0, scrolling, "no equation needs a scrollbar on #{path} at #{width}px"
+        assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 1
+      end
+      # Screen readers get one MathML copy per equation, whichever version is drawn.
+      assert_equal wrappers, page.evaluate_script("[...document.querySelectorAll('.math-display')].filter(wrapper => wrapper.querySelectorAll('mjx-assistive-mml').length === 1).length")
+    end
   end
 
   test "clipboard feedback preserves rendered code exactly and handles denial" do

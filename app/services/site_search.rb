@@ -4,7 +4,7 @@ class SiteSearch
   include MarkdownHelper
 
   VERSION = "2".freeze
-  CACHE_VERSION = "visible-page-context-v7".freeze
+  CACHE_VERSION = "visible-page-context-v8".freeze
   QUERY_LIMIT = 200
   SNIPPET_LENGTH = 200
   ABOUT_COLLECTIONS = [
@@ -77,6 +77,12 @@ class SiteSearch
     [ offsets[match.begin(0)].first, offsets[match.end(0) - 1].last ]
   end
 
+  FIELD_WEIGHTS = [ 80, 60, 40, 4 ].freeze
+  LEVEL_FACTORS = [ 0, 1, 3, 4 ].freeze
+
+  # The browser's search in app/javascript/site_search.js is the one visitors
+  # use. This mirror lets the test suite verify the index and the shared
+  # ranking contract in test/fixtures/site_search_cases.json.
   def self.search_documents(documents, value, limit: nil)
     terms = normalize(query(value)).split.uniq
     return [] if terms.empty?
@@ -90,27 +96,77 @@ class SiteSearch
         [ section, normalize(section[:heading]), normalize(section[:text]), phrase_match ]
       end
       # Query words may occur in different sections of this same document.
-      next unless terms.all? { |term| title.include?(term) || tags.include?(term) || sections.any? { |_section, heading, text| heading.include?(term) || text.include?(term) } }
-
-      score = terms.sum do |term|
-        (title.include?(term) ? 80 : 0) + (tags.include?(term) ? 60 : 0) +
-          (sections.any? { |_section, heading, _text| heading.include?(term) } ? 40 : 0) +
-          (sections.any? { |_section, _heading, text| text.include?(term) } ? 4 : 0)
+      levels = terms.map do |term|
+        [ match_level(title, term), match_level(tags, term),
+          sections.map { |_section, heading, _text| match_level(heading, term) }.max.to_i,
+          sections.map { |_section, _heading, text| match_level(text, term) }.max.to_i ]
       end
+      next unless levels.all? { |fields| fields.any?(&:positive?) }
+
+      score = levels.sum { |fields| fields.each_with_index.sum { |level, index| FIELD_WEIGHTS[index] * LEVEL_FACTORS[level] } }
       metadata_phrase = phrase && (phrase.match?(fold(document[:title])) || phrase.match?(fold(Array(document[:tags]).join(" "))))
-      section_terms = terms.reject { |term| title.include?(term) || tags.include?(term) }
+      section_terms = terms.each_index.select { |index| levels[index][0].zero? && levels[index][1].zero? }.map { |index| terms[index] }
       best = sections.max_by do |_section, heading, text, phrase_match|
-        [ phrase_match ? 1 : 0, section_terms.sum { |term| (heading.include?(term) ? 40 : 0) + (text.include?(term) ? 4 : 0) } ]
+        [ phrase_match ? 1 : 0, section_terms.sum { |term| FIELD_WEIGHTS[2] * LEVEL_FACTORS[match_level(heading, term)] + FIELD_WEIGHTS[3] * LEVEL_FACTORS[match_level(text, term)] } ]
       end
       section = best&.first || { heading: "", anchor: nil, text: "" }
       section_match = section_terms.any? || (!metadata_phrase && best&.last)
       url = section_match && section[:anchor].present? ? "#{document[:url].split('#', 2).first}##{section[:anchor]}" : document[:url]
       { title: document[:title], kind: document[:kind], icon: document[:icon], heading: section[:heading], url: url,
-        snippet: snippet(section[:text], terms, value), score: score,
-        phrase_match: metadata_phrase || sections.any?(&:last) }
-    end.sort_by { |result| [ result[:phrase_match] ? 0 : 1, -result[:score], result[:title].downcase, result[:url] ] }
-    results.each { |result| result.delete(:phrase_match) }
+        snippet: snippet(snippet_source(section, terms, phrase), terms, value), score: score,
+        phrase_match: (metadata_phrase || sections.any?(&:last)) ? true : false,
+        word_starts: levels.count { |fields| fields.max >= 2 } }
+    end
+    results = rank(results)
+    results.each { |result| result.except!(:phrase_match, :word_starts) }
     limit ? results.first([ limit.to_i, 0 ].max) : results
+  end
+
+  # 3: a whole word, 2: the start of a word, 1: inside a word, 0: absent.
+  def self.match_level(field, term)
+    return 0 unless field.include?(term)
+
+    padded = " #{field} "
+    return 3 if padded.include?(" #{term} ")
+
+    padded.include?(" #{term}") ? 2 : 1
+  end
+
+  # Complete phrases first, then results where more query words begin a word.
+  # Within such a tier, every further result of one kind is discounted, so a
+  # run of similar cards cannot bury an article.
+  def self.rank(results)
+    sorted = results.sort_by { |result| [ result[:phrase_match] ? 0 : 1, -result[:word_starts], -result[:score], result[:title].downcase, result[:url] ] }
+    sorted.chunk_while { |left, right| left.values_at(:phrase_match, :word_starts) == right.values_at(:phrase_match, :word_starts) }.flat_map do |tier|
+      seen = Hash.new(0)
+      Array.new(tier.length) do
+        # max_by keeps the first of equal candidates, matching the browser's strict comparison.
+        picked = tier.max_by { |result| result[:score] / (1 + 0.25 * seen[result[:kind]]) }
+        tier.delete_at(tier.index { |result| result.equal?(picked) })
+        seen[picked[:kind]] += 1
+        picked
+      end
+    end
+  end
+
+  # A card's section is a row of labels around one or two sentences. Quote the
+  # passage that matched, and give a bare label its sentence for context.
+  def self.snippet_source(section, terms, phrase)
+    text = section[:text].to_s
+    passages = section[:passages].presence || [ text ]
+    if phrase
+      quoted = passages.find { |passage| phrase.match?(fold(passage)) }
+      return quoted if quoted
+      return text if phrase.match?(fold(text))
+    end
+    longest = passages.max_by(&:length).to_s
+    best = passages.each_with_index.max_by do |passage, index|
+      normalized = normalize(passage)
+      [ terms.count { |term| normalized.include?(term) }, passage.length, -index ]
+    end&.first
+    return longest unless best && terms.any? { |term| normalize(best).include?(term) }
+
+    best.length < 40 && longest.length >= 40 ? "#{best} · #{longest}" : best
   end
 
   def self.snippet(text, terms, phrase = "")
@@ -125,8 +181,17 @@ class SiteSearch
     length = [ SNIPPET_LENGTH, to - from ].max
     context = [ 60, (length - (to - from)) / 2 ].min
     start = [ from - context, 0 ].max
-    excerpt = text[start, length].to_s.strip
-    "#{'…' if start.positive?}#{excerpt}#{'…' if start + length < text.length}"
+    finish = [ start + length, text.length ].min
+    # Never begin or end inside a word, except to keep the match itself whole.
+    if start.positive? && text[start - 1].match?(/\S/)
+      boundary = text[start...from].index(/\s/)
+      start = boundary ? start + boundary + 1 : from
+    end
+    if finish < text.length && text[finish].match?(/\S/)
+      boundary = text[to...finish].rindex(/\s/)
+      finish = to + boundary if boundary
+    end
+    "#{'…' if start.positive?}#{text[start...finish].to_s.strip}#{'…' if finish < text.length}"
   end
 
   private
@@ -147,7 +212,7 @@ class SiteSearch
       tags.concat(Array(post[:authors]).map { |author| author[:name] })
       tags << @repository.ctf_event_year(metadata)
 
-      sections = markdown_sections(post[:body], introduction: article_introduction(post, metadata))
+      sections = markdown_sections(post[:body], introduction: article_introduction(post, metadata), has_math: post.dig(:metadata, "has_math"))
       if post[:type] == "ctf"
         hints = Nokogiri::HTML.fragment(search_view.render_writeup_hints(metadata).to_s)
         sections.insert(1, *hints.css("[data-hint-spoiler]").map do |hint|
@@ -192,10 +257,10 @@ class SiteSearch
     @repository.ctf_events.map do |event|
       metadata = event[:metadata]
       posts = @repository.ctf_posts_for_event(event[:slug])
-      document(title: "#{event[:name]} CTF writeups", url: metadata.fetch("writeups"), kind: "CTF event",
+      document(title: search_view.ctf_writeups_title(event[:name]), url: metadata.fetch("writeups"), kind: "CTF event",
         icon: metadata["logo"].presence || "task-bar/flag.svg",
         tags: [ event[:name], "CTF", "Capture The Flag", *posts.flat_map { |post| Array(post[:categories]) } ],
-        sections: [ SiteSearchPassages.section([ event[:slug].upcase, "Writeups for #{event[:slug].upcase} challenges." ]) ] +
+        sections: [ SiteSearchPassages.section([ event[:name], "Writeups for #{event[:name]} challenges." ]) ] +
           posts.map do |post|
             SiteSearchPassages.section(SiteSearchPassages.extract(search_view.render_writeup_card(post[:slug], post[:link], post[:metadata])))
           end)
@@ -265,9 +330,9 @@ class SiteSearch
       sections: sections || [ SiteSearchPassages.section([ text ]) ] }
   end
 
-  def markdown_sections(body, introduction: "")
-    html = Nokogiri::HTML.fragment(render_markdown(body, parsed: true))
-    html.css("script, style, button, .copy-status, [hidden]").remove
+  def markdown_sections(body, introduction: "", has_math: false)
+    html = Nokogiri::HTML.fragment(render_markdown(body, parsed: true, has_math: has_math))
+    html.css("script, style, button, .copy-status, [hidden]:not([hidden='until-found'])").remove
     sections = [ SiteSearchPassages.section(Array(introduction)) ]
     html.at_css(".markdown-content").children.each do |node|
       anchor = node.element? && node.name.match?(/\Ah[1-6]\z/) && node.at_css("a[id]")
@@ -297,10 +362,11 @@ class SiteSearch
 
   def article_introduction(post, metadata)
     ctf = post[:type] == "ctf"
-    source = ctf ? [ post[:which].to_s.upcase, @repository.ctf_event_year(metadata) ].compact.join("-") : post[:which]
     published = ContentDate.display_label(metadata["published"]) || metadata["published"]
-    passages = [ source, post[:title] ]
+    # In the order the article shows them: its title, then the line under it.
+    passages = [ post[:title] ]
     if ctf
+      passages << search_view.writeup_competition_label(metadata, post[:which])
       authors = search_view.send(:writeup_authors, metadata)
       passages.concat([ "Challenge by", *author_passages(authors) ]) if authors.any?
     end
@@ -317,7 +383,7 @@ class SiteSearch
                  *search_view.render_writeup_category_badges(metadata, context: :article) ].compact
       passages.concat([ "Tags", *badges.flat_map { |badge| SiteSearchPassages.extract(badge) } ])
       hints = search_view.render_writeup_hints(metadata)
-      passages.concat(SiteSearchPassages.extract(Nokogiri::HTML.fragment(hints).at_css(".writeup-hints-summary"))) if hints
+      passages.concat(SiteSearchPassages.extract(Nokogiri::HTML.fragment(hints).at_css(".writeup-hints-heading"))) if hints
       passages.concat([ "About this writeup", metadata["reader_summary"] ]) if metadata["reader_summary"].present?
     else
       badges = search_view.render_blog_category_badges(metadata)

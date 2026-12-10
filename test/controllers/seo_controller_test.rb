@@ -26,8 +26,7 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
   test "link previews use the Doge card with the description of the shared page" do
     image = SiteProfile.absolute_url(ActionController::Base.helpers.asset_path(SeoHelper::DEFAULT_IMAGE))
     repository = production_content_repository
-    pages = [ root_path, about_path, blog_path, ctf_path, timeline_path, repository.ctf_events.first[:metadata].fetch("writeups"),
-              repository.blog_posts.first[:link], repository.ctf_posts.first[:link] ]
+    pages = [ root_path, about_path, blog_path, ctf_path, timeline_path, repository.ctf_events.first[:metadata].fetch("writeups") ]
     pages.each do |path|
       get path, headers: { "User-Agent" => "TelegramBot (like TwitterBot)" }
       assert_response :success
@@ -126,6 +125,30 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
     assert_select "link[rel='canonical']", 0
   end
 
+  test "every article previews with its own card and a summary of what it covers" do
+    repository = production_content_repository
+    (repository.blog_posts + repository.ctf_posts).each do |post|
+      logical = post[:type] == "ctf" ? "social/ctf/#{post[:directory]}/#{post[:slug]}.png" : "social/blog/#{post[:slug]}.png"
+      assert ContentImageHelper.manifest.key?(logical), "missing preview card #{logical}; run scripts/images/export.py"
+      image = SiteProfile.absolute_url(ActionController::Base.helpers.asset_path(logical))
+
+      get post[:link]
+      assert_response :success
+      assert_select "meta[property='og:image'][content=?]", image, 1
+      assert_select "meta[name='twitter:image'][content=?]", image, 1
+      assert_select "meta[property='og:image:width'][content='1200']", 1
+      assert_select "meta[property='og:image:height'][content='630']", 1
+      assert_select "meta[property='og:image:alt'][content*=?]", post[:title], 1
+      schema = css_select("script[type='application/ld+json']").flat_map { |node| Array.wrap(JSON.parse(node.text)) }.find { |entry| entry["@type"] == "TechArticle" }
+      assert_equal image, schema.fetch("image")
+      assert_select "meta[name='description'][content=?]", post[:summary].squish, 1
+      assert_operator post[:summary].length, :<=, 320, "#{post[:link]} needs a shorter description"
+    end
+    writeups_with_tldr = repository.ctf_posts.select { |post| ArticleSummary.from_markdown(post[:body]) }
+    assert_operator writeups_with_tldr.length, :>=, 18
+    writeups_with_tldr.each { |post| assert_not_equal post[:metadata]["description"].to_s.squish, post[:summary] }
+  end
+
   test "sitemap URL set exactly matches public repository routes" do
     repository = production_content_repository
 
@@ -195,7 +218,7 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
 
   test "blog and CTF coauthors appear in visible attribution and article metadata" do
     repository = fixture_content_repository
-    posts = [ repository.blog_post("alpha-post"), repository.ctf_post("democtf", "Space Writeup") ]
+    posts = [ repository.blog_post("alpha-post"), repository.ctf_post("democtf", "space-writeup") ]
     posts.each do |post|
       post[:metadata]["article_authors"] = [ { "name" => SiteProfile.name, "url" => "/about" }, { "name" => "Guest Writer", "url" => "https://example.org/guest" } ]
       post[:authors] = ArticleAuthor.normalize(post[:metadata]["article_authors"])

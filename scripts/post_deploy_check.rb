@@ -16,7 +16,7 @@ require_relative "support/openpgp_checks"
 class PostDeployCheck
   class Failure < StandardError; end
   Response = Struct.new(:status, :headers, :body, keyword_init: true)
-  PAGES = %w[/ /about /timeline /blog/java-strings /blog/climbing-stairs /ctf/cscg/KDF%20dream].freeze
+  PAGES = %w[/ /about /timeline /blog/java-strings /blog/climbing-stairs /ctf/cscg/kdf-dream].freeze
   DATA = %w[/search/index.json /feed.xml /sitemap.xml].freeze
   REDIRECTS = [ 301, 302, 303, 307, 308 ].freeze
   MAX_BYTES = 12 * 1024 * 1024
@@ -24,7 +24,7 @@ class PostDeployCheck
   def initialize(base_url:, canonical_origin: SiteProfile.origin, transport: nil)
     @base = origin_uri(base_url)
     @canonical = origin_uri(canonical_origin)
-    loopback = %w[127.0.0.1 localhost ::1 [::1]].include?(@base.host)
+    @loopback = loopback = %w[127.0.0.1 localhost ::1 [::1]].include?(@base.host)
     raise Failure, "Public checks require HTTPS" unless @base.scheme == "https" || loopback
     raise Failure, "Base URL must use the expected canonical origin" unless loopback || @base == @canonical
 
@@ -39,6 +39,8 @@ class PostDeployCheck
     PAGES.each do |path|
       response = request(path)
       require_header(response, "content-type", /text\/html/, path)
+      require_header(response, "content-security-policy", /default-src 'self'/, path)
+      raise Failure, "#{path}: sets a cookie" if response.headers["set-cookie"]
       document = Nokogiri::HTML(response.body)
       canonical = document.css('link[rel="canonical"]').map { |node| node["href"] }
       expected = URI.join(@canonical.to_s, path).to_s
@@ -69,6 +71,9 @@ class PostDeployCheck
       require_header(response, "content-encoding", /\Agzip\z/i, path)
       require_header(response, "vary", /(?:\A|,)\s*accept-encoding\s*(?:,|\z)/i, path)
     end
+    compressed = request(PAGES.first, headers: { "Accept-Encoding" => "gzip" })
+    require_header(compressed, "content-encoding", /\Agzip\z/i, PAGES.first)
+    check_https_redirect
     check_downloads(downloads)
     check_openpgp
     robots = request("/robots.txt")
@@ -78,6 +83,18 @@ class PostDeployCheck
   end
 
   private
+
+  # The public site must not also be readable over plain HTTP.
+  def check_https_redirect
+    return if @loopback
+
+    insecure = URI("http://#{@base.host}/")
+    response = @transport.call(insecure, "HEAD", {})
+    redirected = REDIRECTS.include?(response.status) && response.headers["location"].to_s.start_with?("#{@base}/")
+    raise Failure, "#{insecure} is served instead of redirecting to HTTPS" unless redirected
+
+    @checks << { path: "/", method: "HEAD", status: response.status, final_url: response.headers["location"], bytes: 0 }
+  end
 
   def check_openpgp
     OpenpgpChecks.run(root: File.expand_path("..", __dir__)) do |path, method, layout|
@@ -184,7 +201,7 @@ if $PROGRAM_NAME == __FILE__
     report = PostDeployCheck.new(**options.except(:output)).run
     FileUtils.mkdir_p(File.dirname(options.fetch(:output)))
     File.write(options.fetch(:output), JSON.pretty_generate(report) + "\n")
-    puts "Post-deploy routes, canonical URLs, downloads, WKD, cache validators, and gzip passed. Report: #{options.fetch(:output)}"
+    puts "Post-deploy routes, canonical URLs, HTTPS, headers, downloads, WKD, cache validators, and gzip passed. Report: #{options.fetch(:output)}"
   rescue PostDeployCheck::Failure, OptionParser::ParseError, IOError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => error
     warn error.message
     exit 1

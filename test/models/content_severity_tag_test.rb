@@ -11,9 +11,4 @@ class ContentSeverityTagTest < ActiveSupport::TestCase
     assert_equal "tba", ContentSeverityTag.css_key("TBA")
     assert_nil ContentSeverityTag.css_key("Hard")
   end
-
-  test "builds about severity class names" do
-    assert_equal "aboutme-severity-high", ContentSeverityTag.css_class("High")
-    assert_equal "severity-badge-medium", ContentSeverityTag.css_class("Moderate", prefix: "severity-badge")
-  end
 end

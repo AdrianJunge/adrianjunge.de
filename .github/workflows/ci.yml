@@ -68,9 +68,6 @@ jobs:
       - name: Scan npm dependencies for known vulnerabilities
         run: npm audit --audit-level=high
 
-      - name: Scan pinned MathJax and font dependencies
-        run: npm audit --prefix config/mathjax --audit-level=high
-
   lint:
     name: lint
     runs-on: ubuntu-24.04

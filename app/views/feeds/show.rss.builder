@@ -1,5 +1,6 @@
 xml.instruct! :xml, version: "1.0", encoding: "UTF-8"
-xml.rss(version: "2.0", "xmlns:atom" => "http://www.w3.org/2005/Atom", "xmlns:dc" => "http://purl.org/dc/elements/1.1/") do
+xml.rss(version: "2.0", "xmlns:atom" => "http://www.w3.org/2005/Atom", "xmlns:dc" => "http://purl.org/dc/elements/1.1/",
+        "xmlns:content" => "http://purl.org/rss/1.0/modules/content/") do
   xml.channel do
     xml.title       @feed_title
     xml.link        @feed_alternate_url
@@ -12,8 +13,9 @@ xml.rss(version: "2.0", "xmlns:atom" => "http://www.w3.org/2005/Atom", "xmlns:dc
     @items.each do |item|
       xml.item do
         xml.title item[:title]
-        xml.category item[:source]
-        xml.description { xml.cdata! item[:description].to_s }
+        item[:categories].each { |category| xml.category category }
+        xml.description item[:description].to_s
+        xml.tag!("content:encoded") { xml.cdata! item[:content].to_s }
         xml.link item[:link]
         xml.guid item[:guid]
         xml.pubDate item[:pub_date].rfc2822

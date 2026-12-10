@@ -97,22 +97,56 @@ class ArticleEnhancementsTest < ApplicationSystemTestCase
     end
   end
 
-  test "a blocked math renderer preserves source and recovers after explicit retry" do
+  test "equations are part of the page: no script, font or third-party request is needed to read them" do
     page.driver.browser.execute_cdp("Network.enable")
-    page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [ "*mathjax@*" ])
-    visit "/blog/climbing-stairs"
-    assert_selector "[data-math-notice]", text: /Equations are shown as TeX source/
-    assert_selector ".markdown-content[data-math-state='failed']"
-    assert_no_selector "mjx-container", visible: :all
-    source = page.evaluate_script("document.querySelector('.writeup-container > .markdown-content').textContent")
-    assert source.include?("\\["), "the fallback retains display equation delimiters"
-    assert_selector ".toc-anchor[aria-current='location']", count: 1, visible: :all
-    page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
-    find("[data-math-retry]").click
-    assert_selector ".markdown-content[data-math-state='ready'] mjx-container", minimum: 1, wait: 30
-    assert_no_selector "[data-math-notice]"
-    assert_no_selector ".code-block mjx-container", visible: :all
+    page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [ "*cdn.jsdelivr.net*", "*mathjax*" ])
+    [ "/blog/climbing-stairs", "/ctf/cscg/kdf-dream" ].each do |path|
+      visit path
+      assert_selector ".writeup-container > .markdown-content mjx-container[jax='SVG'] > svg", minimum: 5
+      assert_no_selector ".math-source, [data-math-notice]", visible: :all
+      assert_no_selector ".code-block mjx-container", visible: :all
+      assert_selector ".toc-anchor[aria-current='location']", count: 1, visible: :all
+      metrics = page.evaluate_script(<<~JS)
+        (() => {
+          // A wide equation carries several line-broken versions; one is drawn.
+          const equations = [...document.querySelectorAll('.markdown-content mjx-container')].filter(equation => equation.checkVisibility());
+          const origins = performance.getEntriesByType('resource').map(entry => new URL(entry.name).origin);
+          return {
+            drawn: equations.every(equation => { const box = equation.querySelector('svg').getBoundingClientRect(); return box.width > 2 && box.height > 2; }),
+            glyphs: equations.every(equation => [...equation.querySelectorAll('use')].every(use => document.getElementById(use.getAttribute('href').slice(1)))),
+            spoken: equations.every(equation => (equation.closest('.math-display') || equation).querySelectorAll('mjx-assistive-mml math').length === 1),
+            inline: [...document.querySelectorAll('.markdown-content p mjx-container')].every(equation => getComputedStyle(equation.querySelector('svg')).display === 'inline'),
+            foreign: [...new Set(origins)].filter(origin => origin !== location.origin)
+          };
+        })()
+      JS
+      assert_equal({ "drawn" => true, "glyphs" => true, "spoken" => true, "inline" => true, "foreign" => [] }, metrics, path)
+    end
   ensure
     page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
+  end
+
+  test "a screenshot opens at full resolution in place and closes with Escape or a click beside it" do
+    post = production_content_repository.ctf_posts.find { |candidate| candidate[:body].match?(/!\[[^\]]*\]\(ctf\/writeups/) && ContentImageHelper.manifest.any? { |key, value| value["full"] && candidate[:body].include?(key) } }
+    visit post[:link]
+    link = find("a.markdown-figure-link", match: :first)
+    thumbnail = link.find("img")
+    assert thumbnail[:srcset].present?, "the article shows a size chosen for the screen"
+    assert_not_equal URI.parse(thumbnail[:currentSrc]).path, URI.parse(link[:href]).path
+    page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", link)
+    link.click
+    assert_selector "dialog.image-lightbox[open] img[src='#{link[:href]}'][alt='#{thumbnail[:alt]}']"
+    assert_selector "dialog.image-lightbox[open] .image-lightbox-caption", text: thumbnail[:alt]
+    assert_equal post[:link], page.current_path, "the reader stays on the article"
+    send_keys(:escape)
+    assert_no_selector "dialog.image-lightbox[open]"
+
+    link.click
+    assert_selector "dialog.image-lightbox[open]"
+    find("dialog.image-lightbox .image-lightbox-caption").click
+    assert_no_selector "dialog.image-lightbox[open]"
+    link.click
+    find("dialog.image-lightbox .image-lightbox-close").click
+    assert_no_selector "dialog.image-lightbox[open]"
   end
 end

@@ -39,11 +39,26 @@
     margin-top: .75rem;
 }
 
-.content-filter-more summary {
+/* "More filters" followed by the same arrow as the About sections. */
+.content-filter-more > summary {
+    --disclosure-arrow-size: 0.46rem;
+    display: block;
+    width: fit-content;
     cursor: pointer;
     color: #e5f6ff;
     padding: .65rem 0;
     font-weight: 700;
+    list-style: none;
+}
+
+.content-filter-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.content-filter-more > summary:focus-visible {
+    border-radius: var(--radius-ui-control);
+    outline: 2px solid rgba(125, 211, 252, 0.75);
+    outline-offset: 0.25rem;
 }
 
 .content-filter-help {
@@ -215,6 +230,27 @@
     text-align: right;
     visibility: hidden;
     transition: color 0.18s ease;
+}
+
+.content-page .content-filter-full-text {
+    margin-inline-end: auto;
+    padding: 0.2rem 0;
+    border: 0;
+    color: #7dd3fc;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 800;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.content-page .content-filter-full-text:hover,
+.content-page .content-filter-full-text:focus-visible {
+    color: #f8fafc;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
 }
 
 .content-page .content-filter-reset.is-visible {

@@ -23,6 +23,10 @@ class ContentValidator
         repository.ctf_posts
         repository.ctf_assets
         ContentIndex.new(repository: repository).all_items
+        @errors << "config/math.json was typeset for other line-break widths; run `bin/rails math:render`" unless MathTypesetter.breakpoints_current?
+        MathTypesetter.missing_equations(repository: repository).each do |path, equation|
+          @errors << "#{path}: equation is not typeset; run `bin/rails math:render`: #{equation.source.squish.truncate(80)}"
+        end
       end
     end
     Result.new(errors: @errors.freeze, warnings: @warnings.freeze, documents: @documents)

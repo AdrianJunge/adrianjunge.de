@@ -12,6 +12,7 @@ class BlogController < ApplicationController
     post = content_repository.blog_post(params[:which])
     return render_error_page(:not_found) unless post
 
+    @article_post = post
     @post_slug = post[:slug]
     @markdown_content = post[:body]
     @blog_info = post[:metadata]
@@ -26,6 +27,7 @@ class BlogController < ApplicationController
     @blog_category = post[:which]
     @blog_title = post[:title]
     @previous_post, @next_post = get_previous_and_next_post(@post_slug)
+    @related_posts = content_repository.related_posts(post)
   end
 
   private

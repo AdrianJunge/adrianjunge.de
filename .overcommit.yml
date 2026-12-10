@@ -1,19 +1,10 @@
-# Use this file to configure the Overcommit hooks you wish to use. This will
-# extend the default configuration defined in:
-# https://github.com/sds/overcommit/blob/master/config/default.yml
+# Git hooks, run by Overcommit (https://github.com/sds/overcommit). Once per
+# clone: `bundle exec overcommit --install`, then `bundle exec overcommit --sign`
+# and `bundle exec overcommit --sign pre-commit`. Sign again after reviewing a
+# change to this file. `SKIP=HookName git commit` skips one hook.
 #
-# At the topmost level of this YAML file is a key representing type of hook
-# being run (e.g. pre-commit, commit-msg, etc.). Within each type you can
-# customize each hook, such as whether to only run it on certain files (via
-# `include`), whether to only display output if it fails (via `quiet`), etc.
-#
-# For a complete list of hooks, see:
-# https://github.com/sds/overcommit/tree/master/lib/overcommit/hook
-#
-# For a complete list of options that you can use to customize hooks, see:
-# https://github.com/sds/overcommit#configuration
-#
-# Uncomment the following lines to make the configuration take effect.
+# Hooks only inspect what is staged and never rewrite files: when one reports
+# something out of date, run the command it names, stage the result and commit.
 
 PreCommit:
   ALL:
@@ -47,6 +38,40 @@ PreCommit:
       - 'app/javascript/**/*.js'
       - 'test/javascript/**/*.mjs'
       - 'package*.json'
+
+  # Typeset equations, image exports and the key directory must match what they
+  # are built from. A few seconds; `bin/generate` rebuilds whatever is reported.
+  GeneratedFiles:
+    enabled: true
+    description: 'Check generated files match their sources'
+    command: [ "bin/generate", "--check" ]
+    include:
+      - 'app/assets/blog/**/*'
+      - 'app/assets/ctf/**/*'
+      - 'app/assets/images/**/*'
+      - 'content/images/**/*'
+      - 'config/math.json'
+      - 'config/image_variants.json'
+      - 'config/image_sources.sha256'
+      - 'scripts/images/**/*'
+      - 'scripts/math/**/*'
+      - 'scripts/update_wkd.rb'
+      - 'app/services/math_typesetter.rb'
+      - 'app/models/site_profile.rb'
+      - 'public/*.asc'
+      - 'public/.well-known/**/*'
+      - 'package-lock.json'
+      - 'bin/generate'
+
+  ContentValidate:
+    enabled: true
+    description: 'Validate article metadata, catalogues and Markdown'
+    command: [ "bin/rails", "content:validate" ]
+    include:
+      - 'app/assets/**/*.md'
+      - 'app/assets/**/*.json'
+      - 'config/math.json'
+      - 'config/image_variants.json'
 
 PostCheckout:
   ALL:

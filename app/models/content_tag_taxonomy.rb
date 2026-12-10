@@ -39,6 +39,9 @@ module ContentTagTaxonomy
   }.freeze
 
   GROUP_ORDER = GROUP_LABELS.keys.freeze
+  # A CVE identifier names one card. Typing it finds that card; a chip for each
+  # would only bury the filters that narrow many entries.
+  PANEL_GROUPS = (GROUP_ORDER - [ :cve ]).freeze
 
   module_function
 
@@ -125,7 +128,7 @@ module ContentTagTaxonomy
       grouped[group] << tag
     end
 
-    GROUP_ORDER.filter_map do |group|
+    PANEL_GROUPS.filter_map do |group|
       tags = grouped[group]
       next if tags.blank?
 
@@ -175,7 +178,7 @@ module ContentTagTaxonomy
     case ContentSeverityTag.css_key(value)
     when "critical" then "Critical"
     when "high" then "High"
-    when "medium" then normalized_key(value) == "moderate" ? "Moderate" : "Medium"
+    when "medium" then "Medium"
     when "low" then "Low"
     when "info" then "Info"
     when "tba" then "TBA"
