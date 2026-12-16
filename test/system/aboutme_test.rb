@@ -53,7 +53,7 @@ class AboutmeTest < ApplicationSystemTestCase
     assert_selector ".aboutme-section", count: 6
     assert_no_selector ".aboutme-finding-card-bug-bounty", visible: :all
     assert_no_selector ".aboutme-section[open]"
-    find_link("#{SiteProfile.bug_bounty_count} Bug bounties").send_keys(:enter)
+    find_link("#{repository.bug_bounty_count} Bug bounties").send_keys(:enter)
     assert_selector "#bug-bounties[open] > summary:focus"
     assert_selector "#bug-bounties .bounty-counts", text: "Third-party code?"
     assert_no_selector "#bug-bounties .bounty-pending"

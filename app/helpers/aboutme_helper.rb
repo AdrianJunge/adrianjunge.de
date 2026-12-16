@@ -13,12 +13,11 @@ module AboutmeHelper
   def about_profile_sections
     collections = {
       "cves" => [ @cves, @cve_entry_count ],
+      "bug-bounties" => [ @bug_bounty_categories, @bug_bounty_count ],
       "my-challenges" => [ @challenges, @challenges.length ], "certificates" => [ @certificates, @certificates.length ],
       "talks" => [ @talks, @talk_event_count ], "achievements" => [ @achievements, @achievement_event_count ]
     }
     PROFILE_SECTIONS.map do |section|
-      next section.merge(count: SiteProfile.bug_bounty_count) if section[:kind] == "bug-bounty"
-
       entries, count = collections.fetch(section[:id])
       section.merge(entries: entries, count: count, grid_class: section[:kind] == "cve" ? "aboutme-finding-grid" : "aboutme-achievement-grid")
     end

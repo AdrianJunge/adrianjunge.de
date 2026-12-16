@@ -243,6 +243,7 @@ a.aboutme-stat:focus-visible {
     content: "";
 }
 
+.bounty-critical { --bounty-dot-color: #8b3fe8; }
 .bounty-high { --bounty-dot-color: #fda4a4; }
 .bounty-medium { --bounty-dot-color: #f5c675; }
 .bounty-low { --bounty-dot-color: #86d2b2; }

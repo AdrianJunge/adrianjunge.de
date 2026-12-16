@@ -6,7 +6,6 @@ class ApplicationController < ActionController::Base
   ContentConfiguration.constants(false).each do |name|
     const_set(name, ContentConfiguration.const_get(name))
   end
-  BUG_BOUNTY_COUNT = SiteProfile.bug_bounty_count
   helper_method :content_repository
   CONTENT_FILTER_KIND_LABELS = ContentTagTaxonomy::CONTENT_TYPE_LABELS.freeze
   ERROR_CONTENT = {

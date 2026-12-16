@@ -70,7 +70,7 @@ class ContentValidator
         validate_images(data, path)
         if schema_path == ContentConfiguration::TIMELINE_EVENTS_PATH.to_s
           repository.normalize_timeline_events(data, path: path)
-        elsif ContentJsonSchemas::ARRAY_SCHEMAS.key?(schema_path)
+        elsif ContentJsonSchemas::ARRAY_SCHEMAS[schema_path] == ContentJsonSchemas::ABOUT_CARD
           repository.normalize_about_entries(data, path: path).each do |entry|
             [ entry, *Array(entry["timeline"]) ].each do |item|
               id = item.fetch("id")
@@ -78,7 +78,7 @@ class ContentValidator
               ids[id] = path
             end
           end
-        else
+        elsif schema_path == ContentConfiguration::CTF_INFO_PATH.to_s
           data.each do |key, entry|
             pointer = "/#{ContentJsonSchemas.pointer_key(key)}"
             slug = entry["directory"].presence || key.downcase

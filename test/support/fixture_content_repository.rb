@@ -2,6 +2,7 @@ class FixtureContentRepository < ContentRepository
   ROOT = Rails.root.join("test", "fixtures", "content").freeze
   ABOUT_PATHS = {
     ApplicationController::ABOUTME_CVES_PATH.to_s => ROOT.join("about", "cves.json"),
+    ApplicationController::ABOUTME_BUG_BOUNTIES_PATH.to_s => ROOT.join("about", "bug_bounties.json"),
     ApplicationController::ABOUTME_CHALLENGES_PATH.to_s => ROOT.join("about", "challenges.json"),
     ApplicationController::ABOUTME_CERTIFICATES_PATH.to_s => ROOT.join("about", "certificates.json"),
     ApplicationController::ABOUTME_TALKS_PATH.to_s => ROOT.join("about", "talks.json"),
@@ -17,6 +18,10 @@ class FixtureContentRepository < ContentRepository
       ctf_pdf_writeups_path: ROOT.join("ctf", "pdfs"),
       ctf_metadata_data: read_fixture_json(ROOT.join("ctf", "ctfs.json"))
     )
+  end
+
+  def bug_bounty_categories
+    @bug_bounty_categories ||= read_fixture_json(ABOUT_PATHS.fetch(ApplicationController::ABOUTME_BUG_BOUNTIES_PATH.to_s))
   end
 
   def about_entries(path, include_hidden: false)

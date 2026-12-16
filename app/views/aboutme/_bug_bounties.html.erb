@@ -1,17 +1,17 @@
 <% bounty_content = capture do %>
   <dl class="bounty-counts">
-    <% SiteProfile::BUG_BOUNTY_CATEGORIES.each do |category| %>
-      <div class="bounty-category bounty-<%= category.fetch(:label).parameterize %>">
-        <dt><%= category.fetch(:label) %></dt>
-        <dd class="aboutme-stat-value"><%= category.fetch(:count) %></dd>
-        <% if category[:note] %>
-          <dd class="aboutme-card-summary"><%= category[:note] %></dd>
+    <% categories.each do |category| %>
+      <div class="bounty-category bounty-<%= category.fetch("label").parameterize %>">
+        <dt><%= category.fetch("label") %></dt>
+        <dd class="aboutme-stat-value"><%= category.fetch("count") %></dd>
+        <% if category["note"] %>
+          <dd class="aboutme-card-summary"><%= category["note"] %></dd>
         <% end %>
       </div>
     <% end %>
     <div class="bounty-total">
       <dt>Total reports</dt>
-      <dd class="aboutme-stat-value"><%= SiteProfile.bug_bounty_count %></dd>
+      <dd class="aboutme-stat-value"><%= total %></dd>
     </div>
   </dl>
 <% end %>

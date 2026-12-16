@@ -12,11 +12,12 @@ class AboutmeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".aboutme-section[open]", 0
     categories = css_select("#cves + #bug-bounties .bounty-counts > .bounty-category").map do |group|
       values = group.css("dd")
-      { label: group.at_css("dt").text.squish, count: Integer(values.first.text), note: values[1]&.text&.squish }.compact
+      { "label" => group.at_css("dt").text.squish, "count" => Integer(values.first.text), "note" => values[1]&.text&.squish }.compact
     end
-    assert_equal SiteProfile::BUG_BOUNTY_CATEGORIES, categories
-    total = categories.sum { |category| category.fetch(:count) }
-    assert_equal 11, total
+    expected = parse_content_json(ContentConfiguration::ABOUTME_BUG_BOUNTIES_PATH)
+    assert_equal expected, categories
+    total = expected.sum { |category| category.fetch("count") }
+    assert_select "#bug-bounties .bounty-critical + .bounty-high", 1
     assert_select "#bug-bounties h2", text: "Bug bounties"
     assert_select "#bug-bounties .aboutme-section-count", text: "#{total} reports"
     assert_select "#bug-bounties .bounty-total", text: "Total reports #{total}"
@@ -76,7 +77,7 @@ class AboutmeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".landing-metric.aboutme-stat", 4
     assert_select ".landing-metric:first-child[href=?]", timeline_path(view: "posts"), text: /Posts/
     assert_select ".landing-metric[href=?] .landing-metric-value", "#{about_path}#cves", text: cves.length.to_s
-    assert_select ".landing-metric[href=?] .landing-metric-value", about_path(anchor: "bug-bounties"), text: SiteProfile.bug_bounty_count.to_s
+    assert_select ".landing-metric[href=?] .landing-metric-value", about_path(anchor: "bug-bounties"), text: repository.bug_bounty_count.to_s
     assert_select ".landing-metric[href=?] .landing-metric-label", about_path(anchor: "bug-bounties"), text: "Bug bounties"
     assert_select ".landing-metric[href=?]", about_path, text: /& more\.\.\./
     assert_select ".landing-metric[href=?]", "#{about_path}#my-challenges", false

@@ -73,6 +73,14 @@ class ContentRepository
     @about_markdown ||= read_file(configuration.path(:ABOUTME_TEXT_PATH))
   end
 
+  def bug_bounty_categories
+    @bug_bounty_categories ||= read_json_array(ContentConfiguration::ABOUTME_BUG_BOUNTIES_PATH)
+  end
+
+  def bug_bounty_count
+    bug_bounty_categories.sum { |category| category.fetch("count") }
+  end
+
   def about_entries(path, include_hidden: false)
     cache_key = [ path.to_s, include_hidden ]
     about_entries_cache[cache_key] ||= begin

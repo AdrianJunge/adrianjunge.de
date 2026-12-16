@@ -1,6 +1,14 @@
 # About me content
 
-All `/about` JSON collections use the same compact card format. CVEs live in
+## Bug bounties
+
+`bug_bounties.json` lists categories in display order. Each row has a `label`
+and a nonnegative integer `count`. An optional `note` appears below the label.
+The About page, homepage, and search index calculate the total from the rows.
+
+## Profile cards
+
+The other `/about` JSON collections use the same compact card format. CVEs live in
 `cves.json`, authored CTF challenges in `challenges.json`, certificates in
 `certificates.json`, talks in `talks.json`, and achievements in
 `achievements.json`.

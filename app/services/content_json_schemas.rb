@@ -87,6 +87,17 @@ class ContentJsonSchemas
     }
   }.freeze
 
+  BUG_BOUNTY_CATEGORY = {
+    "type" => "object",
+    "required" => %w[label count],
+    "additionalProperties" => false,
+    "properties" => {
+      "label" => { "type" => "string", "pattern" => "\\S" },
+      "count" => { "type" => "integer", "minimum" => 0 },
+      "note" => STRING
+    }
+  }.freeze
+
   TIMELINE_EVENT = {
     "type" => "object",
     "required" => %w[id title date],
@@ -126,6 +137,7 @@ class ContentJsonSchemas
 
   ARRAY_SCHEMAS = {
     ContentConfiguration::ABOUTME_CVES_PATH.to_s => ABOUT_CARD,
+    ContentConfiguration::ABOUTME_BUG_BOUNTIES_PATH.to_s => BUG_BOUNTY_CATEGORY,
     ContentConfiguration::ABOUTME_CERTIFICATES_PATH.to_s => ABOUT_CARD,
     ContentConfiguration::ABOUTME_CHALLENGES_PATH.to_s => ABOUT_CARD,
     ContentConfiguration::ABOUTME_TALKS_PATH.to_s => ABOUT_CARD,

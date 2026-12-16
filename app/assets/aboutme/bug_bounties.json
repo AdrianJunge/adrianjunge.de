@@ -1,0 +1,23 @@
+[
+  {
+    "label": "Critical",
+    "count": 1
+  },
+  {
+    "label": "High",
+    "count": 5
+  },
+  {
+    "label": "Medium",
+    "count": 2
+  },
+  {
+    "label": "Low",
+    "count": 2
+  },
+  {
+    "label": "Informational",
+    "count": 3,
+    "note": "Third-party code? Sounds like a third-party problem..."
+  }
+]

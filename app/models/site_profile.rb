@@ -9,13 +9,6 @@ module SiteProfile
   EMAIL = "stdin@adrianjunge.de".freeze
   PGP_PATH = "/pgp-vurlo.asc".freeze
   SOURCE_URL = "https://github.com/AdrianJunge/adrianjunge.de".freeze
-  BUG_BOUNTY_CATEGORIES = [
-    { label: "High", count: 4 },
-    { label: "Medium", count: 2 },
-    { label: "Low", count: 2 },
-    { label: "Informational", count: 3, note: "Third-party code? Sounds like a third-party problem..." }
-  ].map(&:freeze).freeze
-  BUG_BOUNTY_COUNT = BUG_BOUNTY_CATEGORIES.sum { |category| category.fetch(:count) }
   # Update when editing profile copy, identity, or undated About information. These are
   # editorial dates, never deployment or checkout timestamps.
   MODIFIED = "2026-11-19".freeze
@@ -47,7 +40,6 @@ module SiteProfile
   def readable_email = email.gsub("@", " [at] ").gsub(".", " [dot] ")
   def pgp_path = PGP_PATH
   def source_url = SOURCE_URL
-  def bug_bounty_count = BUG_BOUNTY_COUNT
   def modified = MODIFIED
   def landing_modified = LANDING_MODIFIED
   def description = DESCRIPTION

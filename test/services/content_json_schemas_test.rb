@@ -24,6 +24,17 @@ class ContentJsonSchemasTest < ActiveSupport::TestCase
     end
   end
 
+  test "bug bounty categories require a label and a nonnegative integer count" do
+    path = ContentConfiguration::ABOUTME_BUG_BOUNTIES_PATH
+    category = { "label" => "Critical", "count" => 0 }
+    assert_empty ContentJsonSchemas.errors_for(path, [ category ])
+    [ -1, 0.5, "1", nil ].each do |count|
+      errors = ContentJsonSchemas.errors_for(path, [ category.merge("count" => count) ])
+      assert errors.any? { |error| error["data_pointer"] == "/0/count" }
+    end
+    assert_not_empty ContentJsonSchemas.errors_for(path, [ category.merge("label" => " ") ])
+  end
+
   test "about collections keep unique ids" do
     [
       ApplicationController::ABOUTME_CVES_PATH,

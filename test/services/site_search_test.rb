@@ -317,6 +317,18 @@ class SiteSearchTest < ActiveSupport::TestCase
     end
   end
 
+  test "editing bounty counts refreshes the home and About search records" do
+    with_temporary_repository do |configuration, repository_for|
+      path = configuration.path(:ABOUTME_BUG_BOUNTIES_PATH)
+      [ 2, 5 ].each do |count|
+        path.write([ { label: "Critical", count: 1 }, { label: "High", count: count, note: "Bounty note" } ].to_json)
+        records = SiteSearch.new(repository: repository_for.call).documents.index_by { |record| record[:url] }
+        assert_includes records.fetch("/").dig(:sections, 0, :text), "#{count + 1} Bug bounties"
+        assert_equal "Critical 1 High #{count} Bounty note Total reports #{count + 1}", records.fetch("/about#bug-bounties").dig(:sections, 0, :text)
+      end
+    end
+  end
+
   test "snippets center matching context without marking text as HTML" do
     text = "Intro. " * 80 + "Needle <em>example</em>. " + "Ending. " * 80
     snippet = SiteSearch.snippet(text, [ "needle" ])
@@ -396,6 +408,7 @@ class SiteSearchTest < ActiveSupport::TestCase
       configuration.path(:TIMELINE_EVENTS_PATH).dirname.mkpath
       configuration.path(:TIMELINE_EVENTS_PATH).write("[]")
       SiteSearch::ABOUT_COLLECTIONS.each { |collection| configuration.path(collection[:path]).write("[]") }
+      configuration.path(:ABOUTME_BUG_BOUNTIES_PATH).write("[]")
       configuration.path(:ABOUTME_TEXT_PATH).write("---\ntitle: About\ndescription: Profile\n---\nFixture biography.")
       yield configuration, -> { ContentRepository.new(configuration: configuration) }
     end

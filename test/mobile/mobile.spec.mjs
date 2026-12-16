@@ -218,8 +218,8 @@ test('bug bounties are centered and fit a narrow screen with enlarged text', asy
   expect(Math.max(...rowAlignment)).toBeLessThanOrEqual(1);
   const dotColors = await card.locator('.bounty-category dt').evaluateAll(labels =>
     labels.map(label => getComputedStyle(label, '::before').backgroundColor));
-  expect(dotColors).toHaveLength(4);
-  expect(new Set(dotColors).size).toBe(4);
+  expect(dotColors).toHaveLength(5);
+  expect(new Set(dotColors).size).toBe(5);
   expect(dotColors).not.toContain('rgba(0, 0, 0, 0)');
   const noteAlignment = await card.locator('.bounty-informational').evaluate(row => {
     const textStart = element => {

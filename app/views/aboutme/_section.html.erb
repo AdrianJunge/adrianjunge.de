@@ -12,7 +12,7 @@
 
   <div class="aboutme-section-body">
     <% if section[:kind] == "bug-bounty" %>
-      <%= render "aboutme/bug_bounties" %>
+      <%= render "aboutme/bug_bounties", categories: entries, total: count %>
     <% elsif entries.any? %>
       <div class="<%= section[:grid_class] %>">
         <% entries.each do |entry| %>
