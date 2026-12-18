@@ -170,7 +170,15 @@ class DisclosuresAndAlignmentTest < ApplicationSystemTestCase
 
     # Wide enough for both resources: they share a line instead of stacking.
     page.current_window.resize_to(450, 844)
-    assert_equal 1, page.evaluate_script(rows).last["lines"]
+    # Chrome may finish reflowing after the window resize command returns.
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
+    resource_lines = loop do
+      lines = page.evaluate_script(rows).last["lines"]
+      break lines if lines == 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+      sleep 0.05
+    end
+    assert_equal 1, resource_lines
   end
 
   test "list cards centre their line of facts under the title, with dots between facts but never at the end of a line" do
