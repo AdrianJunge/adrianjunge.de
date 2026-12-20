@@ -1,0 +1,98 @@
+.swarm-invite {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .25rem;
+    margin-top: .75rem;
+    padding: .65rem .8rem;
+    border: 1px solid var(--button-border);
+    border-radius: var(--radius-ui-control);
+    background: var(--button-bg);
+    color: var(--button-color);
+    font-weight: 750;
+}
+
+.swarm-invite span { font-size: .8rem; font-weight: 500; }
+.swarm-invite:hover { background: var(--button-bg-hover); }
+
+.escaped-bug {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 980;
+    width: 60px;
+    height: 60px;
+    padding: 6px;
+    background: transparent;
+    touch-action: manipulation;
+    filter: drop-shadow(0 2px 2px #041626ad);
+}
+
+.escaped-bug:hover { filter: drop-shadow(0 0 4px #7dd3fc99); }
+
+/* The ring opens first. Smaller wisps carry the puff up and away. */
+.bug-puff {
+    position: fixed;
+    z-index: 979;
+    pointer-events: none;
+}
+
+.bug-puff::before {
+    content: "";
+    position: absolute;
+    inset: -26px;
+    border-radius: 50%;
+    border: 2px solid var(--bug-ice);
+}
+
+.bug-puff > span {
+    position: absolute;
+    inset: -9px;
+    border-radius: 50%;
+    background: currentColor;
+    color: var(--bug-ice);
+    box-shadow: -7px 4px 0 -3px, 8px -2px 0 -5px, -6px -14px 0 -7px;
+}
+
+.bug-puff > span:nth-child(even) {
+    inset: -7px;
+    color: var(--bug-sky);
+    box-shadow: 7px 4px 0 -3px, -3px 14px 0 -5px;
+    animation-delay: 65ms;
+}
+
+.bug-puff > span:nth-child(3n) {
+    inset: -8px;
+    background: #e4f8ff;
+    clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+    animation-delay: .12s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bug-puff::before { animation: bug-ripple .32s ease-out both; }
+    .bug-puff > span { animation: bug-wisp 1.3s linear both; }
+}
+
+@keyframes bug-ripple {
+    from { transform: scale(.3); opacity: .9; }
+    to { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes bug-wisp {
+    0% { transform: scale(.25); opacity: 0; animation-timing-function: ease-out; }
+    14% { transform: translate(calc(var(--dx) * .55), calc(var(--dy) * .55)); opacity: .95; animation-timing-function: ease-out; }
+    42% { transform: translate(var(--dx), var(--dy)) scale(.7); opacity: .75; }
+    78% { transform: translate(calc(var(--dx) * 1.14), calc(var(--dy) - 13px)) scale(.45); opacity: .5; }
+    100% { transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) - 24px)) scale(.1); opacity: 0; }
+}
+
+.bug-report small {
+    display: block;
+    margin-bottom: .35rem;
+    color: #99e7ff;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}

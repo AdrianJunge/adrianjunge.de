@@ -1,0 +1,339 @@
+/* The portrait keeps its Discord link. The thought bubble is a separate button. */
+.landing-doge {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.doge-thought {
+    --cloud: #e4f8ff;
+    isolation: isolate;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-block-size: 4.65rem;
+    padding: 1rem 1.65rem;
+    border-radius: 45%;
+    color: #0c2a44;
+    font: 800 .93rem/1.2 ui-rounded, system-ui, sans-serif;
+    text-wrap: balance;
+    text-align: center;
+}
+
+.doge-cloud {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    color: var(--cloud);
+    filter: drop-shadow(0 .15rem #69c5df) drop-shadow(0 .25rem .4rem #04142560);
+}
+
+.doge-thought::before,
+.doge-thought::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + .16rem);
+    right: 32%;
+    width: .68rem;
+    height: .58rem;
+    border-radius: 50%;
+    background: var(--cloud);
+    box-shadow: 0 .1rem #69c5df;
+}
+
+.doge-thought::after {
+    width: .37rem;
+    height: .34rem;
+    right: calc(32% + .64rem);
+    top: calc(100% + .94rem);
+}
+
+.doge-cookie {
+    display: block;
+    width: 1.5rem;
+    flex-shrink: 0;
+}
+
+.landing-page .landing-profile-link {
+    padding-bottom: 0;
+}
+
+[data-release-bug], button.doge-thought:enabled, .escaped-bug,
+.sanctuary-links button, .sanctuary-dialog button, .swarm-invite {
+    cursor: pointer;
+}
+
+.landing-title-emoji, .escaped-bug {
+    position: relative;
+    border-radius: 50%;
+}
+
+[data-release-bug] {
+    position: absolute;
+    inset: -.18em;
+    border-radius: 50%;
+}
+
+button.doge-thought:enabled:hover {
+    --cloud: white;
+}
+
+[data-release-bug]:focus-visible, .doge-thought:focus-visible,
+.escaped-bug:focus-visible, .sanctuary-links button:focus-visible, .swarm-invite:focus-visible {
+    outline: 3px solid #8ceaff;
+    outline-offset: 4px;
+}
+
+.doge-face {
+    display: block;
+    position: relative;
+    width: 8.5rem;
+    aspect-ratio: 1;
+    isolation: isolate;
+}
+
+.doge-cameo {
+    --face-size: clamp(4.5rem, 19vw, 6rem);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1.15rem, env(safe-area-inset-bottom));
+    z-index: 1020;
+    align-items: flex-end;
+    gap: 1rem;
+    max-inline-size: min(21rem, 100% - 2rem);
+    pointer-events: none;
+    user-select: none;
+}
+
+.doge-cameo .doge-thought {
+    margin-inline-end: calc(var(--face-size) * .67);
+    max-inline-size: calc(100% - var(--face-size) * .67);
+}
+
+.doge-cameo .doge-thought::before {
+    top: 97%;
+    right: 12%;
+}
+
+.doge-cameo .doge-thought::after {
+    top: calc(100% + .64rem);
+    right: 7%;
+}
+
+.doge-cameo .doge-face {
+    flex-shrink: 0;
+    width: var(--face-size);
+    border-radius: 50%;
+    box-shadow: 0 0 0 .2rem #e4f8ff, 0 .35rem 1rem #04142580;
+}
+
+.doge-cameo .doge-face > img {
+    width: 100%;
+    border-radius: inherit;
+}
+
+/* Keep the mouth and snack aligned on both sizes of the portrait. */
+.doge-bite, .doge-bite > * {
+    position: absolute;
+    pointer-events: none;
+}
+
+.doge-bite {
+    z-index: 2;
+    inset: 0;
+}
+
+.doge-mouth {
+    width: 26.6%;
+    top: 49.5%;
+    left: 22.35%;
+    rotate: 6deg;
+    transform-origin: 50% 16%;
+}
+
+.doge-snack {
+    width: 25%;
+    aspect-ratio: 1;
+    left: 22.5%;
+    top: 44%;
+    opacity: 0;
+}
+
+.doge-snack .doge-cookie {
+    width: 100%;
+}
+
+.doge-crumbs {
+    left: 34%;
+    top: 57%;
+    width: 4%;
+    aspect-ratio: 1;
+    background: #ffcd72;
+    border-radius: 40%;
+    box-shadow: 1.2rem -.6rem #ffa235, -1.05rem .4rem #ffde98, .6rem .76rem #783f23, -.8rem -.72rem #ffd266;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .doge-cameo { animation: doge-peek .32s ease-out; }
+    .doge-cameo:has(.doge-bite) .doge-thought {
+        transform-origin: 93% calc(100% + .8rem);
+        animation: doge-thought-pop .36s ease-out;
+    }
+    .napping .doge-face { transform: rotate(9deg); }
+    .doge-mouth { animation: doge-chomp 1.7s both; }
+    .doge-snack { animation: doge-drop 1.2s ease-in both; }
+    .doge-crumbs { animation: doge-crunch .42s 1.16s both; }
+    .landing-title-emoji:has(button:hover) { animation: bug-wiggle .52s; }
+    .doge-face { transition: transform .24s; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    /* Lift the contents together while keeping the button's hit area still. */
+    button.doge-thought {
+        & > *, &::before, &::after {
+            translate: 0 var(--lift, 0px);
+            transition: translate .32s cubic-bezier(.2, .9, .35, 1.5);
+        }
+
+        &:enabled:hover {
+            --lift: -5px;
+        }
+
+        &:enabled:hover::before { --lift: -3px; }
+        &:enabled:hover::after { --lift: -1px; }
+        &:enabled:hover .doge-cookie { animation: cookie-hop .6s ease-in-out; }
+    }
+}
+
+@keyframes cookie-hop {
+    32% { transform: translateY(-.45rem) rotate(24deg); }
+    60% { transform: translateY(.05rem) rotate(-12deg); }
+    80% { transform: translateY(-.12rem) rotate(6deg); }
+}
+
+@keyframes doge-peek {
+    from { transform: translateY(50%); opacity: 0; }
+}
+@keyframes doge-thought-pop {
+    from { transform: scale(.35); opacity: 0; }
+    65% { transform: scale(1.05); opacity: 1; }
+    to { transform: scale(1); }
+}
+@keyframes doge-chomp {
+    0%, 28%, 75%, 100% { scale: 1 0; opacity: 0; }
+    44%, 66% { scale: 1 1; opacity: 1; }
+    85% { scale: 1 .35; opacity: 1; }
+}
+@keyframes doge-drop {
+    0% { transform: translate(95%, -430%) rotate(-150deg); opacity: 0; }
+    20% { opacity: 1; }
+    84% { transform: translateY(-38%) rotate(54deg) scale(.93); opacity: 1; }
+    100% { transform: translateY(8%) rotate(90deg) scale(.1); opacity: 0; }
+}
+@keyframes doge-crunch {
+    0% { transform: scale(.2); opacity: 0; }
+    22% { opacity: 1; }
+    100% { transform: translateY(.65rem) scale(1.7); opacity: 0; }
+}
+@keyframes bug-wiggle {
+    25%, 75% { transform: rotate(-12deg); }
+    50% { transform: rotate(15deg) translateY(-.1em); }
+}
+
+.sanctuary-links {
+    text-align: center;
+    color: #a5e5ff;
+}
+
+.sanctuary-links button {
+    display: inline-block;
+    white-space: nowrap;
+    min-height: 2.25rem;
+    font-weight: 700;
+}
+
+.sanctuary-links button:hover { text-decoration: underline; }
+
+.sanctuary-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100dvh - 2rem);
+    width: min(24rem, 100vw - 2rem);
+    background: #102b43;
+    color: #f1f5f9;
+    border: 1px solid #7e9ebf;
+    border-radius: var(--radius-ui);
+    box-shadow: 0 1rem 4rem #0008;
+    padding: 1.25rem;
+    text-align: center;
+}
+
+.sanctuary-dialog:modal { overscroll-behavior: contain; }
+.sanctuary-dialog::backdrop {
+    background: #04111ecc;
+    overscroll-behavior: contain;
+    overflow: hidden;
+}
+
+.sanctuary-dialog .bug-specimen,
+.cookie-banner .doge-cookie {
+    display: grid;
+    place-items: center;
+    width: 6rem;
+    aspect-ratio: 1;
+    margin: 0 auto 1rem;
+    padding: .7rem;
+    background: var(--button-bg);
+    border: 1px solid var(--button-border);
+    border-radius: var(--radius-ui);
+}
+
+.sanctuary-dialog h2 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.sanctuary-dialog p {
+    margin-top: .5rem;
+    line-height: 1.4;
+    text-wrap: balance;
+    color: #cbd5e1;
+}
+
+.sanctuary-dialog form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+    margin-top: 1.35rem;
+}
+
+.sanctuary-dialog button {
+    border-radius: var(--radius-ui-control);
+    padding: .55rem .9rem;
+    min-height: 2.75rem;
+    font-size: .9rem;
+    font-weight: 750;
+}
+
+.cookie-banner { width: min(26rem, 100vw - 2rem); }
+.cookie-banner .doge-cookie { width: 4.25rem; }
+.cookie-banner button { flex: 1 1 10.75rem; }
+
+@media print {
+    .doge-thought, .doge-cameo, .doge-bite, .sanctuary-dialog,
+    .sanctuary-links, .escaped-bug { display: none !important; }
+}

@@ -55,6 +55,33 @@ test('native year selection, text filtering, reset, and history work together', 
   await expect(cards).toHaveCount(0);
 });
 
+test('the desktop contents sidebar has its final layout while article scripts load', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const scripts = Promise.withResolvers();
+  // Rails serves the same module under /assets-test in CI and /assets in development.
+  await page.route('**/blog-*.js', async route => {
+    await scripts.promise;
+    await route.continue();
+  });
+  const toc = page.locator('#toc');
+  const layout = () => toc.evaluate(panel => ({
+    height: panel.offsetHeight,
+    progress: panel.querySelector('[data-article-progress]').offsetTop
+  }));
+  let initial;
+  try {
+    await page.goto('/blog/java-strings', { waitUntil: 'commit' });
+    await expect(toc).toHaveCSS('position', 'sticky');
+    await expect(toc).not.toHaveAttribute('data-toc-enhanced');
+    await expect(toc.locator('.article-toc-label')).toBeHidden();
+    initial = await layout();
+  } finally {
+    scripts.resolve();
+  }
+  await expect(toc).toHaveAttribute('data-toc-enhanced', 'true');
+  expect(await layout()).toEqual(initial);
+});
+
 test('article contents reach and focus the heading at wide and compact widths', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });

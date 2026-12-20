@@ -104,8 +104,8 @@ GEM
     connection_pool (3.0.3)
     crass (1.0.10)
     date (3.7.1)
-    debug (1.12.0)
-      irb (~> 1.10)
+    debug (1.13.0)
+      irb (~> 1.17)
       reline (>= 0.3.8)
     drb (2.3.0)
     erb (6.1.0)
@@ -151,8 +151,8 @@ GEM
     minitest (6.1.0)
       drb (~> 2.0)
       prism (>= 1.5, < 3)
-    msgpack (1.8.7)
-    net-imap (0.6.9)
+    msgpack (1.8.8)
+    net-imap (0.7.0)
       date
       net-protocol
     net-pop (0.1.2)

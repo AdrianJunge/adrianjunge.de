@@ -15,8 +15,14 @@
 @import '../stylesheets/tags.css' layer(components);
 @import '../stylesheets/search.css' layer(components);
 @import '../stylesheets/error_detours.css' layer(components);
+@import '../stylesheets/sanctuary.css' layer(components);
+@import '../stylesheets/roaming_bugs.css' layer(components);
+@import '../stylesheets/bug_sprite.css' layer(components);
+@import '../stylesheets/bug_swarm.css' layer(components);
 @import '../stylesheets/print.css' layer(components);
 
+/* Watch the imported styles alongside the templates in development. */
+@source '../stylesheets';
 @source '../../views';
 @source '../../helpers';
 @source '../../javascript';

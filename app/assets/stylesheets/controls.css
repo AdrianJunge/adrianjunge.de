@@ -1,5 +1,14 @@
 /* Controls component styles and responsive states. */
 
+.landing-page .landing-action-primary,
+.sanctuary-dialog button:first-child {
+    --button-bg: #0369a1;
+    --button-bg-hover: #075985;
+    --button-border: #7dd3fc;
+    --button-border-hover: #bae6fd;
+}
+
+.sanctuary-dialog button,
 .back-button,
 .collapse-toc-button,
 .ui-article-action,
@@ -41,6 +50,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+    .sanctuary-dialog button:hover,
     .back-button:hover,
     .collapse-toc-button:hover,
     .ui-article-action:hover,
@@ -61,6 +71,7 @@
     }
 }
 
+.sanctuary-dialog button:focus-visible,
 .back-button:focus-visible,
 .collapse-toc-button:focus-visible,
 .ui-article-action:focus-visible,
@@ -81,6 +92,7 @@
     outline-offset: 2px;
 }
 
+.sanctuary-dialog button:active,
 .back-button:active,
 .collapse-toc-button:active,
 .ui-article-action:active,

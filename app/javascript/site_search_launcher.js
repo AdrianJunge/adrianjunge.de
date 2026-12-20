@@ -115,7 +115,7 @@ function initializeSiteSearchLauncher() {
   }
 
   function openSearch(trigger, query = '') {
-    if (dialog.open) return;
+    if (document.querySelector('dialog[open]')) return;
     resultFocusTarget = undefined;
     opener = trigger || document.activeElement;
     releasePageScroll = lockSiteSearchPageScroll();

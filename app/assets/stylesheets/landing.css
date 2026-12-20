@@ -442,13 +442,6 @@
     margin-left: 0;
 }
 
-.landing-page .landing-action-primary {
-    --button-bg: #0369a1;
-    --button-bg-hover: #075985;
-    --button-border: #7dd3fc;
-    --button-border-hover: #bae6fd;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .landing-page .landing-action,
     .landing-page .landing-affiliation-link {

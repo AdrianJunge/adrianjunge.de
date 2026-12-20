@@ -1,0 +1,127 @@
+:root {
+    --bug-sky: #7dd3fc;
+    --bug-ice: #bae6fd;
+    --bug-mint: #83e4e6;
+    --bug-blue: #79baff;
+}
+
+.bug-sprite {
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* A long prop may extend beyond the box. The beetle stays the same size. */
+    overflow: visible;
+    pointer-events: none;
+    user-select: none;
+    scale: var(--bug-facing, 1) 1;
+}
+
+/* Mirror the prompt back so it reads >_ in both directions. */
+.bug-prompt {
+    transform-origin: 29px 48px;
+    scale: var(--bug-facing, 1) 1;
+}
+
+.bug-telescope {
+    transform-origin: 80px 50px;
+    transform: rotate(var(--look-angle, -10deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bug-sprite[data-pose="panic"] {
+        --bug-step: .26s;
+    }
+
+    .bug-sprite:is([data-pose="walk"], [data-pose="panic"]) {
+        .bug-stride {
+            transform-origin: 50px 66px;
+            animation: bug-step var(--bug-step, .42s) linear infinite;
+        }
+
+        .bug-stride + .bug-stride {
+            animation-delay: calc(var(--bug-step, .42s) / -2);
+        }
+
+        .bug-body {
+            transform-origin: 50px 70px;
+            animation: bug-bob var(--bug-step, .42s) ease-in-out infinite;
+        }
+
+        .bug-antennae {
+            transform-origin: 70px 32px;
+            animation: bug-spring var(--bug-step, .42s) ease-in-out infinite;
+        }
+    }
+
+    .bug-eyes {
+        transform-origin: 70px 51px;
+        animation: bug-blink 3.5s ease-in-out infinite;
+    }
+
+    .bug-sprite:is([data-pose="sleep"], [data-pose="chill"]) .bug-body {
+        transform-origin: 48px 75px;
+        animation: bug-breathe 2.4s ease-in-out infinite;
+    }
+
+    .bug-shades {
+        transform-origin: 70px 49px;
+        animation: bug-groove .6s ease-in-out infinite;
+    }
+
+    .bug-dream, .bug-music, .bug-bubbles { animation: bug-float 1.7s ease-out infinite; }
+    .bug-rain { animation: bug-sprinkle .44s linear infinite; }
+    .bug-snack { animation: bug-bite 1.3s ease-in-out infinite; }
+
+    .bug-sip {
+        transform-origin: 74px 66px;
+        animation: bug-slurp 1.8s ease-in-out infinite;
+    }
+}
+
+/* The toes travel back on the ground, then swing up and forward. */
+@keyframes bug-step {
+    0%, 100% { transform: translateX(5px); }
+    50% { transform: translateX(-5px); }
+    75% { transform: translateY(-6px) rotate(-8deg); }
+}
+
+@keyframes bug-bob {
+    25%, 75% { transform: translateY(-2px); }
+    50% { transform: translateY(1px); }
+}
+
+@keyframes bug-spring {
+    30% { transform: skewX(12deg) scaleY(.88); }
+    75% { transform: skewX(-5deg) scaleY(1.05); }
+}
+
+@keyframes bug-blink {
+    0%, 66%, 72%, 100% { transform: scaleY(1); }
+    69% { transform: scaleY(.1); }
+}
+
+@keyframes bug-breathe {
+    50% { transform: translateY(3px); }
+}
+
+@keyframes bug-groove {
+    50% { transform: translateY(2px) rotate(-6deg); }
+}
+
+@keyframes bug-float {
+    from { transform: translateY(10px); opacity: 0; }
+    25%, 65% { opacity: 1; }
+    to { transform: translateY(-4px); opacity: 0; }
+}
+
+@keyframes bug-sprinkle {
+    to { transform: translateY(10px); }
+}
+
+@keyframes bug-bite {
+    45%, 60% { transform: translate(-17px, -7px); }
+}
+
+@keyframes bug-slurp {
+    45%, 70% { transform: rotate(-24deg); }
+}

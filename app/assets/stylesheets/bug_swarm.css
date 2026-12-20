@@ -1,0 +1,83 @@
+.bug-swarm[open] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: transparent;
+    color: #f0f9ff;
+    text-align: center;
+}
+
+.bug-swarm::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: transparent;
+}
+
+.swarm-arena {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.swarm-arena > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(2.25rem, 5vw, 3.75rem);
+    aspect-ratio: 1;
+}
+
+.swarm-arena > span:nth-child(4n + 1) {
+    --bug-shell: var(--bug-ice);
+    --bug-step: .36s;
+    width: clamp(1.75rem, 3.75vw, 2.8rem);
+}
+
+.swarm-arena > span:nth-child(4n + 2) {
+    --bug-shell: var(--bug-mint);
+    --bug-step: .49s;
+}
+
+.swarm-arena > span:nth-child(4n + 3) {
+    --bug-shell: var(--bug-blue);
+    --bug-step: .32s;
+    width: clamp(2rem, 4vw, 3.25rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .swarm-bite::before,
+    .swarm-bite::after {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: .3rem;
+        height: .3rem;
+        border-radius: 35%;
+        box-shadow: .2rem -.8rem #ffd077, 1rem -.3rem #fff, .85rem .5rem #8ae6ff, -.2rem .9rem #ffd077, -1rem -.4rem #fff;
+        content: "";
+        animation: swarm-crumbs .45s ease-out both;
+    }
+
+    .swarm-bite::after {
+        rotate: 145deg;
+        animation-delay: .14s;
+    }
+
+    @keyframes swarm-crumbs {
+        from { transform: scale(.3); }
+        to { transform: translateY(.6rem) rotate(32deg) scale(2.7); opacity: 0; }
+    }
+}
+
+.swarm-eaten {
+    visibility: hidden;
+}

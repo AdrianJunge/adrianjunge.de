@@ -327,6 +327,7 @@ function initCodeCopy() {
       if (request !== state.request) return;
       feedback('success');
       report('Code copied to clipboard.');
+      btn.dispatchEvent(new CustomEvent('code:copied', { bubbles: true }));
       state.timer = window.setTimeout(() => {
         if (request === state.request) feedback('idle');
       }, 2000);

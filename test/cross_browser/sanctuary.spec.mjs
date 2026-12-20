@@ -1,0 +1,173 @@
+import { test, expect } from '@playwright/test';
+
+test('fixing a bug releases two more and Doge can eat one with reduced motion', async ({ page }) => {
+  await page.goto('/');
+  const bug = page.getByRole('button', { name: 'Catch escaped bug' });
+  await page.getByRole('button', { name: 'Let a bug escape' }).click();
+  await bug.click();
+  const report = page.getByRole('dialog', { name: 'Unable to reproduce' });
+  await report.getByRole('button', { name: 'Fix bug' }).click();
+  await expect(bug).toHaveCount(2);
+  const survivor = await bug.last().elementHandle();
+  await bug.first().press('Enter');
+  await page.getByRole('dialog', { name: 'Closed as duplicate' }).getByRole('button', { name: 'Fix bug' }).click();
+  await expect(bug).toHaveCount(3);
+  expect(await survivor.evaluate(element => element.isConnected)).toBe(true);
+  await bug.first().press('Enter');
+  await page.getByRole('dialog', { name: 'Closed as duplicate' }).getByText('Feed Doge').click();
+  await expect(bug).toHaveCount(2);
+  await expect(page.locator('.doge-thought')).toContainText('much protein');
+  await expect(page.locator('.doge-bite')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume bugs' }).click();
+  await expect(page.getByRole('button', { name: 'Pause bugs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause bugs' }).click();
+  await expect(bug).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Resume bugs' })).toBeVisible();
+});
+
+test('dismissing a report frees the beetle and fixing it splits it in place', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Let a bug escape' }).click();
+  const bug = page.getByRole('button', { name: 'Catch escaped bug' });
+  const report = page.locator('.bug-report');
+  await bug.press('Enter');
+  await expect(report).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(bug).toHaveCount(1);
+  await bug.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(bug).toHaveCount(1);
+  await bug.press('Enter');
+
+  // Measure on close, before the next animation frame can move either beetle.
+  const offsets = await report.evaluate(async dialog => {
+    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    dialog.querySelector('[value="fix"]').click();
+    await closed;
+    const puff = document.querySelector('.bug-puff').getBoundingClientRect();
+    return Array.from(document.querySelectorAll('.escaped-bug'), beetle => {
+      const box = beetle.getBoundingClientRect();
+      return Math.hypot(box.x + box.width / 2 - puff.x - puff.width / 2,
+                        box.y + box.height / 2 - puff.y - puff.height / 2);
+    });
+  });
+  expect(offsets).toHaveLength(2);
+  expect(Math.max(...offsets)).toBeLessThan(2);
+});
+
+test('Doge appears after copying code and leaves the article again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });
+  });
+  await page.goto('/blog/java-strings');
+  const cameo = page.locator('.doge-cameo');
+  await expect(cameo).toHaveCount(0);
+  await page.locator('.copy-btn').first().click();
+  await expect(cameo).toContainText('much hacker');
+  await expect(cameo).toHaveCount(0);
+});
+
+test('accepting crumbs feeds the homepage portrait without setting cookies', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const thought = page.locator('.doge-thought');
+  await expect(thought).toHaveCSS('rotate', 'none');
+  await expect(thought.locator('.doge-cloud')).toBeVisible();
+  await thought.click();
+  const dialog = await page.locator('.cookie-banner').boundingBox();
+  const viewport = page.viewportSize();
+  expect(Math.abs(dialog.x + dialog.width / 2 - viewport.width / 2)).toBeLessThan(1);
+  expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThan(1);
+  await page.getByText('Accept crumbs').click();
+  await expect(page.locator('.landing-doge .doge-snack .doge-cookie')).toBeAttached();
+  await expect(page.locator('.doge-thought')).toContainText('much crunch');
+  expect(await page.context().cookies()).toEqual([]);
+  await expect(page.locator('.landing-profile-link')).toHaveAttribute('href', /^https:\/\/discord\.com\//);
+});
+
+test('bugs are paused by default and resume immediately', async ({ page }) => {
+  await page.goto('/about');
+  const resume = page.getByRole('button', { name: 'Resume bugs' });
+  await expect(resume).toBeVisible();
+  await expect(page.locator('.escaped-bug')).toHaveCount(0);
+  await resume.click();
+  await expect(page.locator('.escaped-bug')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pause bugs' }).click();
+  await expect(page.locator('.escaped-bug')).toHaveCount(0);
+  await page.reload();
+  await expect(resume).toBeVisible();
+});
+
+for (const escape of [false, true]) {
+  test(`the swarm leaves the damaged homepage visible after ${escape ? 'Escape' : 'finishing the animation'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await page.locator('#search-taskbar-button').click();
+    await page.locator('#site-search-palette-query').fill('release the bugs');
+    const swarm = page.locator('.bug-swarm');
+    await expect(swarm.locator('.swarm-arena')).toBeVisible();
+    await expect(swarm.locator('button')).toHaveCount(0);
+    if (escape) await page.keyboard.press('Escape');
+    await expect(swarm.locator('.doge-thought')).toContainText('pls reload before Adrian notices');
+    await expect(swarm).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(swarm.locator('.doge-cameo')).toHaveCount(0);
+    await expect(page.locator('.landing-hero-copy h1')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(swarm).toBeVisible();
+    await expect(page.locator('.landing-profile-panel')).toBeHidden();
+  });
+}
+
+for (const reload of [false, true]) {
+  test(`the whole swarm gathers around the stationary mouse ${reload ? 'after reload' : 'on the search button'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const opener = page.locator('#search-taskbar-button');
+    let point;
+    if (reload) {
+      point = { x: 160, y: 180 };
+      await page.mouse.move(point.x, point.y);
+      await page.reload();
+      await page.keyboard.press('Control+k');
+    } else {
+      const box = await opener.boundingBox();
+      point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await opener.click();
+    }
+    await page.locator('#site-search-palette-query').fill('bugs');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(({ x, y }) => {
+      const bugs = [...document.querySelectorAll('.swarm-arena > span')];
+      return bugs.length > 0 && bugs.every(bug => {
+        const box = bug.getBoundingClientRect();
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        return cy > 0 && Math.hypot(cx - x, cy - y) < 115;
+      });
+    }, point, { timeout: 5000 });
+  });
+}
+
+test('search stays usable until the swarm is released and reloading repairs the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog');
+  const opener = page.locator('#search-taskbar-button');
+  await opener.click();
+  const input = page.locator('#site-search-palette-query');
+  await input.fill('bug');
+  await expect(page.getByText('Release the swarm')).toBeVisible();
+  await input.fill('bug bounty');
+  await expect(page.getByText('Release the swarm')).toBeHidden();
+  await expect(page.locator('.site-search-results a').first()).toBeVisible({ timeout: 15000 });
+  await input.fill('bugs');
+  await input.press('Enter');
+  await expect(page.locator('.bug-swarm .doge-cameo')).toBeVisible();
+  await expect(opener).toBeHidden();
+  await page.reload();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await opener.click();
+  await expect(input).toBeFocused();
+});

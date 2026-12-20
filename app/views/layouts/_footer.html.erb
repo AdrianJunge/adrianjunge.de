@@ -20,6 +20,12 @@
           View Source Code
         </a>
       </p>
+      <div class="sanctuary-links" hidden>
+        <%= safe_join([
+          tag.button("Cookie settings", type: "button", data: { cookie: true }),
+          tag.button("Resume bugs", type: "button", data: { pause_bugs: true })
+        ], tag.span(" ", class: "content-card-meta-separator", aria: { hidden: true })) %>
+      </div>
     </div>
   </div>
 </footer>

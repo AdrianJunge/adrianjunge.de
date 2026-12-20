@@ -915,15 +915,24 @@
     border-radius: var(--radius-ui-control);
 }
 
-.content-page .article-toc-compact > summary .article-progress {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-}
-
-@media (min-width: 1401px) {
+@media (width > 1400px) {
     .content-page #toc[data-toc-enhanced] .article-toc-compact > summary {
         display: none;
+    }
+
+    /* Show the desktop links and meter in their final positions while the
+       article module loads. Keep the native disclosure without JavaScript. */
+    @media (scripting: enabled) {
+        @supports selector(details::details-content) {
+            #toc:not([data-toc-enhanced]) .article-toc-compact {
+                display: flex;
+                flex-direction: column-reverse;
+
+                &::details-content { content-visibility: visible; }
+                & > summary { display: contents; }
+                & > summary::before, .article-toc-label { display: none; }
+            }
+        }
     }
 }
 
@@ -1168,6 +1177,9 @@
 
     .content-page .table-of-content .article-progress {
         position: static;
+        flex: 1;
+        min-width: 0;
+        margin: 0;
         gap: 0.5rem;
         padding: 0;
         border: 0;

@@ -1,0 +1,41 @@
+<template id="doge-cameo">
+  <div class="doge-cameo" aria-hidden="true">
+    <span class="doge-thought"><%= render "shared/thought_cloud" %><span></span></span>
+    <span class="doge-face"><%= image_tag "landing/profile.webp", alt: "", width: 128, height: 128 %></span>
+  </div>
+</template>
+
+<template id="doge-bite">
+  <span class="doge-bite" aria-hidden="true">
+    <svg class="doge-mouth" viewBox="0 0 170 100">
+      <path d="M7 11Q43 7 101 28Q135 20 161 9C135 118 34 120 7 11Z" fill="#391d22" stroke="#27181b" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M41 64Q54 44 83 55Q109 44 127 62Q85 112 41 64Z" fill="#f5898a"/>
+      <path d="m25 16 11 22 10-20m75 11 12 17 9-24" fill="#fff5da"/>
+    </svg>
+    <span class="doge-snack"></span>
+    <span class="doge-crumbs"></span>
+  </span>
+</template>
+
+<dialog class="sanctuary-dialog cookie-banner" aria-labelledby="cookie-title" closedby="any">
+  <%= render "shared/cookie" %>
+  <div>
+    <h2 id="cookie-title">This site has one cookie.</h2>
+    <p>Doge would like permission to delete it.</p>
+  </div>
+  <form method="dialog">
+    <button value="accept" autofocus>Accept crumbs</button>
+    <button value="decline">Reject dietary advice</button>
+  </form>
+</dialog>
+
+<dialog class="sanctuary-dialog bug-report" aria-labelledby="report-title" closedby="any">
+  <div class="bug-specimen"></div>
+  <small>Bug report</small>
+  <h2 id="report-title"></h2>
+  <p></p>
+  <form method="dialog">
+    <button value="fix" autofocus>Fix bug</button>
+    <button value="feed">Feed Doge</button>
+  </form>
+</dialog>
