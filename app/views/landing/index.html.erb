@@ -61,14 +61,14 @@
 
         <aside class="landing-profile-panel" aria-label="Profile summary">
             <div class="landing-doge">
+                <a href="<%= discord_link %>" target="_blank" rel="noopener noreferrer" class="landing-profile-link" title="Open Discord profile" aria-label="Open Discord profile">
+                    <span class="doge-face"><%= content_image_tag("landing/profile.webp", alt: "#{SiteProfile.name} profile image", class: "landing-profile-image", loading: "eager", fetchpriority: "high") %></span>
+                </a>
                 <button class="doge-thought" type="button" data-cookie disabled title="Feed Doge a cookie">
                     <%= render "shared/thought_cloud" %>
                     <span>such bugs much hungry</span>
                     <%= render "shared/cookie" %>
                 </button>
-                <a href="<%= discord_link %>" target="_blank" rel="noopener noreferrer" class="landing-profile-link" title="Open Discord profile" aria-label="Open Discord profile">
-                    <span class="doge-face"><%= content_image_tag("landing/profile.webp", alt: "#{SiteProfile.name} profile image", class: "landing-profile-image", loading: "eager", fetchpriority: "high") %></span>
-                </a>
             </div>
 
             <div class="landing-affiliation-links">

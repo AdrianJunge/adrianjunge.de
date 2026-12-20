@@ -70,10 +70,31 @@ test('Doge appears after copying code and leaves the article again', async ({ pa
   await expect(cameo).toHaveCount(0);
 });
 
+test('Doge’s thought floats above the portrait without moving the card or its links', async ({ page }) => {
+  await page.goto('/');
+  const portrait = page.locator('.landing-profile-link');
+  const thought = page.locator('.landing-doge .doge-thought');
+  const layout = () => page.locator('.landing-profile-panel, .landing-profile-link, .landing-affiliation-link')
+    .evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  await expect(thought).toBeHidden();
+  const before = await layout();
+  await portrait.hover();
+  await expect(thought).toBeVisible();
+  expect(await layout()).toEqual(before);
+  await thought.hover();
+  await expect(thought).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(thought).toBeHidden();
+  await portrait.focus();
+  await page.keyboard.press('Tab');
+  await expect(thought).toBeFocused();
+});
+
 test('accepting crumbs feeds the homepage portrait without setting cookies', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const thought = page.locator('.doge-thought');
+  await page.locator('.landing-profile-image').hover();
   await expect(thought).toHaveCSS('rotate', 'none');
   await expect(thought.locator('.doge-cloud')).toBeVisible();
   await thought.click();
@@ -83,9 +104,26 @@ test('accepting crumbs feeds the homepage portrait without setting cookies', asy
   expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThan(1);
   await page.getByText('Accept crumbs').click();
   await expect(page.locator('.landing-doge .doge-snack .doge-cookie')).toBeAttached();
-  await expect(page.locator('.doge-thought')).toContainText('much crunch');
+  await expect(thought).toContainText('much crunch');
+  await expect(thought).toBeVisible();
+  await expect(thought).toHaveCSS('opacity', '1');
+  await expect(thought).toBeHidden();
   expect(await page.context().cookies()).toEqual([]);
   await expect(page.locator('.landing-profile-link')).toHaveAttribute('href', /^https:\/\/discord\.com\//);
+});
+
+test('rejecting the cookie shows a temporary reply away from the portrait', async ({ page }) => {
+  await page.goto('/');
+  const thought = page.locator('.landing-doge .doge-thought');
+  await page.locator('.landing-profile-image').hover();
+  await thought.click();
+  await page.getByText('Reject dietary advice').click();
+  await expect(thought).toContainText('wow such willpower');
+  await expect(thought).toBeVisible();
+  await expect(thought).toBeHidden();
+  await page.locator('.landing-profile-image').hover();
+  await expect(thought).toContainText('such bugs much hungry');
+  await expect(thought).toBeVisible();
 });
 
 test('bugs are paused by default and resume immediately', async ({ page }) => {

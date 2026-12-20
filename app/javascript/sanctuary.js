@@ -1,19 +1,31 @@
 // Keep the illustrations and games off the initial page load.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = document.querySelector('.landing-doge');
-const thought = portrait?.querySelector('.doge-thought span');
+const homeCloud = portrait?.querySelector('.doge-thought');
+const thought = homeCloud?.querySelector('span');
 const welcome = thought?.textContent;
 const banner = document.querySelector('.cookie-banner');
 const search = document.querySelector('[data-site-search-dialog]');
 const emoji = document.querySelector('[data-release-bug]');
 let cameo, reactionTimer, visitors;
 
+// Keep the reply through the fade, even if hovering interrupts it.
+function restoreWelcome() {
+  if (reducedMotion.matches || portrait.classList.contains('napping') ||
+      getComputedStyle(homeCloud).visibility === 'hidden') thought.textContent = welcome;
+}
+
+homeCloud?.addEventListener('transitionend', event => {
+  if (event.target === homeCloud && event.propertyName === 'visibility') restoreWelcome();
+});
+
 function resetDoge() {
   clearTimeout(reactionTimer);
   cameo?.remove();
   cameo = undefined;
   if (portrait) {
-    thought.textContent = welcome;
+    portrait.classList.remove('reacting');
+    restoreWelcome();
     portrait.querySelector('.doge-bite')?.remove();
   }
 }
@@ -40,27 +52,32 @@ function react(message, { snack, overlay } = {}) {
     (overlay ?? document.body).append(cameo);
   }
   const doge = atHome ? portrait : cameo;
-  const bubble = doge.querySelector('.doge-thought span');
+  const cloud = doge.querySelector('.doge-thought');
+  function showReply() {
+    cloud.querySelector('span').textContent = message;
+    if (atHome) portrait.classList.add('reacting');
+    else cloud.hidden = false;
+  }
   if (snack && !reducedMotion.matches) {
     const face = doge.querySelector('.doge-face');
     const bite = document.getElementById('doge-bite').content.firstElementChild.cloneNode(true);
     bite.querySelector('.doge-snack').append(snack);
     face.append(bite);
-    const cloud = bubble.closest('.doge-thought');
     if (!atHome) cloud.hidden = true;
     bite.querySelector('.doge-snack').addEventListener('animationend', event => {
-      if (event.animationName !== 'doge-drop') return;
-      bubble.textContent = message;
-      cloud.hidden = false;
+      if (event.animationName === 'doge-drop') showReply();
     });
-  } else bubble.textContent = message;
+  } else showReply();
   reactionTimer = setTimeout(finishReaction, snack ? 4200 : 2800);
 }
 
 document.querySelectorAll('[data-cookie]').forEach(button => {
   button.disabled = false;
-  button.addEventListener('click', () => {
+  button.addEventListener('click', event => {
     resetDoge();
+    // WebKit can restore :focus-visible to the cloud after a mouse click.
+    // Keep focus restoration for keyboard users who tabbed to it.
+    if (event.detail > 0 && portrait?.contains(button)) button.blur();
     banner.showModal();
   });
 });
