@@ -15,6 +15,25 @@ async function expectEventVisibleAndFocused(page) {
   await expect(event.locator('a').first()).toBeFocused();
 }
 
+test('finishing a slow About page load preserves focus on the event link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Hold an eager image so Tab reliably happens between DOMContentLoaded and load.
+  const image = Promise.withResolvers();
+  await page.route('**/task-bar/home-*.svg', async route => {
+    await image.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(`/about#${eventId}`, { waitUntil: 'domcontentloaded' });
+    await expectEventVisibleAndFocused(page);
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+  } finally {
+    image.resolve();
+  }
+  await page.waitForLoadState('load');
+  await expect(page.locator(`#${eventId} a`).first()).toBeFocused();
+});
+
 for (const width of [390, 1440]) {
   test(`${width}px timeline link reveals and focuses its nested About event`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

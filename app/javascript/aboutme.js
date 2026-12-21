@@ -66,7 +66,7 @@ function scrollToAboutTarget(target, options = {}) {
     });
 }
 
-function revealAboutHashTarget(options = {}) {
+function revealAboutHashTarget() {
     if (!document.querySelector(".aboutme-page")) return;
 
     const target = aboutTargetFromHash(window.location.hash);
@@ -80,25 +80,27 @@ function revealAboutHashTarget(options = {}) {
         target.focus({ preventScroll: true });
     }
 
-    if (options.scroll) {
-        scrollToAboutTarget(target, { ...options, preserveTextTarget: true });
-    }
+    scrollToAboutTarget(target, { preserveTextTarget: true });
+    return target;
 }
 
-function revealAboutHashTargetAfterLoad() {
-    if (!window.location.hash || window.__aboutHashLoadRevealBound === true) return;
+function revealInitialAboutTarget() {
+    const hash = window.location.hash;
+    if (!hash) return;
 
-    window.__aboutHashLoadRevealBound = true;
-
+    // Either load or the first frame can run first. Only the first reveal
+    // moves focus, so a later layout correction cannot undo a Tab press.
+    let target;
     const reveal = () => {
-        revealAboutHashTarget({ scroll: true, behavior: "auto" });
+        if (window.location.hash !== hash) return;
+        if (!target) {
+            target = revealAboutHashTarget();
+        } else if (!target.closest('details:not([open])')) {
+            scrollToAboutTarget(target, { preserveTextTarget: true });
+        }
     };
-
-    if (document.readyState === "complete") {
-        window.setTimeout(reveal, 0);
-    } else {
-        window.addEventListener("load", reveal, { once: true });
-    }
+    window.requestAnimationFrame(reveal);
+    if (document.readyState !== 'complete') window.addEventListener('load', reveal, { once: true });
 }
 
 function initializeAboutStatsNavigation() {
@@ -132,11 +134,6 @@ function initializeAboutStatsNavigation() {
             }
         });
     });
-
-    window.requestAnimationFrame(() => {
-        revealAboutHashTarget({ scroll: true, behavior: "auto" });
-    });
-    revealAboutHashTargetAfterLoad();
 }
 
 function initializeAboutCardDisclosures() {
@@ -197,6 +194,7 @@ function initializeAboutPage() {
     if (!initializedAboutPages.has(page)) {
         resetAboutCategoryDefaults();
         initializedAboutPages.add(page);
+        revealInitialAboutTarget();
     }
     initializeAboutStatsNavigation();
     initializeAboutCardDisclosures();
@@ -209,8 +207,6 @@ window.addEventListener('pageshow', (event) => {
     // without DOMContentLoaded. Reset categories only when entering the page.
     if (!event.persisted) return;
     resetAboutCategoryDefaults();
-    revealAboutHashTarget({ scroll: true, behavior: 'auto' });
+    revealAboutHashTarget();
 });
-window.addEventListener("hashchange", () => {
-    revealAboutHashTarget({ scroll: true, behavior: "auto" });
-});
+window.addEventListener('hashchange', revealAboutHashTarget);
