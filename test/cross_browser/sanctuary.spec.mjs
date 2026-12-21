@@ -5,18 +5,19 @@ test('fixing a bug releases two more and Doge can eat one with reduced motion', 
   const bug = page.getByRole('button', { name: 'Catch escaped bug' });
   await page.getByRole('button', { name: 'Let a bug escape' }).click();
   await bug.click();
-  const report = page.getByRole('dialog', { name: 'Unable to reproduce' });
+  const report = page.locator('.bug-report');
   await report.getByRole('button', { name: 'Fix bug' }).click();
   await expect(bug).toHaveCount(2);
   const survivor = await bug.last().elementHandle();
   await bug.first().press('Enter');
-  await page.getByRole('dialog', { name: 'Closed as duplicate' }).getByRole('button', { name: 'Fix bug' }).click();
+  await report.getByRole('button', { name: 'Fix bug' }).click();
   await expect(bug).toHaveCount(3);
   expect(await survivor.evaluate(element => element.isConnected)).toBe(true);
   await bug.first().press('Enter');
-  await page.getByRole('dialog', { name: 'Closed as duplicate' }).getByText('Feed Doge').click();
+  await report.getByText('Feed Doge').click();
   await expect(bug).toHaveCount(2);
   await expect(page.locator('.doge-thought')).toContainText('much protein');
+  await expect(page.locator('.doge-thought .doge-cookie')).toBeHidden();
   await expect(page.locator('.doge-bite')).toHaveCount(0);
   await page.getByRole('button', { name: 'Resume bugs' }).click();
   await expect(page.getByRole('button', { name: 'Pause bugs' })).toBeVisible();
@@ -34,12 +35,15 @@ test('dismissing a report frees the beetle and fixing it splits it in place', as
   const report = page.locator('.bug-report');
   await bug.press('Enter');
   await expect(report).toBeVisible();
+  const verdict = await report.locator('h2').innerText();
   await page.mouse.click(10, 10);
   await expect(bug).toHaveCount(1);
   await bug.press('Enter');
+  await expect(report).toHaveAccessibleName(verdict);
   await page.keyboard.press('Escape');
   await expect(bug).toHaveCount(1);
   await bug.press('Enter');
+  await expect(report).toHaveAccessibleName(verdict);
 
   // Measure on close, before the next animation frame can move either beetle.
   const offsets = await report.evaluate(async dialog => {
@@ -97,6 +101,7 @@ test('accepting crumbs feeds the homepage portrait without setting cookies', asy
   await page.locator('.landing-profile-image').hover();
   await expect(thought).toHaveCSS('rotate', 'none');
   await expect(thought.locator('.doge-cloud')).toBeVisible();
+  await expect(thought.locator('.doge-cookie')).toBeVisible();
   await thought.click();
   const dialog = await page.locator('.cookie-banner').boundingBox();
   const viewport = page.viewportSize();
@@ -107,6 +112,7 @@ test('accepting crumbs feeds the homepage portrait without setting cookies', asy
   await expect(thought).toContainText('much crunch');
   await expect(thought).toBeVisible();
   await expect(thought).toHaveCSS('opacity', '1');
+  await expect(thought.locator('.doge-cookie')).toBeHidden();
   await expect(thought).toBeHidden();
   expect(await page.context().cookies()).toEqual([]);
   await expect(page.locator('.landing-profile-link')).toHaveAttribute('href', /^https:\/\/discord\.com\//);
@@ -120,10 +126,12 @@ test('rejecting the cookie shows a temporary reply away from the portrait', asyn
   await page.getByText('Reject dietary advice').click();
   await expect(thought).toContainText('wow such willpower');
   await expect(thought).toBeVisible();
+  await expect(thought.locator('.doge-cookie')).toBeHidden();
   await expect(thought).toBeHidden();
   await page.locator('.landing-profile-image').hover();
   await expect(thought).toContainText('such bugs much hungry');
   await expect(thought).toBeVisible();
+  await expect(thought.locator('.doge-cookie')).toBeVisible();
 });
 
 test('bugs are paused by default and resume immediately', async ({ page }) => {

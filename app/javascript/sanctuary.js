@@ -2,17 +2,21 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = document.querySelector('.landing-doge');
 const homeCloud = portrait?.querySelector('.doge-thought');
-const thought = homeCloud?.querySelector('span');
-const welcome = thought?.textContent;
+const welcome = homeCloud?.querySelector('span').textContent;
 const banner = document.querySelector('.cookie-banner');
 const search = document.querySelector('[data-site-search-dialog]');
 const emoji = document.querySelector('[data-release-bug]');
 let cameo, reactionTimer, visitors;
 
+function setThought(cloud, message) {
+  cloud.querySelector('span').textContent = message;
+  if (cloud === homeCloud) cloud.querySelector('.doge-cookie').toggleAttribute('hidden', message !== welcome);
+}
+
 // Keep the reply through the fade, even if hovering interrupts it.
 function restoreWelcome() {
   if (reducedMotion.matches || portrait.classList.contains('napping') ||
-      getComputedStyle(homeCloud).visibility === 'hidden') thought.textContent = welcome;
+      getComputedStyle(homeCloud).visibility === 'hidden') setThought(homeCloud, welcome);
 }
 
 homeCloud?.addEventListener('transitionend', event => {
@@ -54,7 +58,7 @@ function react(message, { snack, overlay } = {}) {
   const doge = atHome ? portrait : cameo;
   const cloud = doge.querySelector('.doge-thought');
   function showReply() {
-    cloud.querySelector('span').textContent = message;
+    setThought(cloud, message);
     if (atHome) portrait.classList.add('reacting');
     else cloud.hidden = false;
   }
@@ -114,7 +118,7 @@ if (portrait) {
     napTimer = setTimeout(() => {
       if (document.querySelector('dialog[open]')) return;
       portrait.classList.add('napping');
-      thought.textContent = 'zzZ';
+      setThought(homeCloud, 'zzZ');
     }, 60000);
   };
   for (const event of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'visibilitychange']) {
@@ -132,10 +136,11 @@ async function bugs() {
 if (emoji) {
   emoji.hidden = false;
   emoji.addEventListener('click', async () => {
-    const { left, top, width, height } = emoji.getBoundingClientRect();
     const game = await bugs();
-    game.release(left + width / 2, top + height / 2);
-    react('hey! that one was mine');
+    const { left, top, width, height } = emoji.getBoundingClientRect();
+    if (game.release(left + width / 2, top + height / 2, { source: emoji.parentElement })) {
+      react('hey! that one was mine');
+    }
   });
 }
 

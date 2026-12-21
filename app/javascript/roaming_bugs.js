@@ -2,6 +2,14 @@ import { bugSprite } from 'bug_sprite';
 
 const activities = ['look', 'sleep', 'chill', 'drink', 'eat', 'shower'];
 const shells = ['var(--bug-sky)', 'var(--bug-mint)', 'var(--bug-ice)', 'var(--bug-blue)'];
+const verdicts = [
+  ['Closed as duplicate', 'We checked. It’s the same bug wearing a different hat.'],
+  ['Out of scope', 'Third-party bug. Please contact its parents.'],
+  ['Intended behavior', 'We gave it a flag and called it a challenge.'],
+  ['Informational', 'Technically, it’s a bookworm.'],
+  ['Known issue', 'It’s been on the team longer than I have.'],
+  ['Unable to reproduce', 'We looked everywhere. Please ignore the bug pictured above.']
+];
 const radius = 30;
 const dodgeDistance = 95;
 const clamp = (n, extent, margin = radius) => Math.max(margin, Math.min(n, extent - margin));
@@ -20,17 +28,6 @@ function escapeGoal(bug, pointer) {
 function overControl({ x, y }) {
   return document.elementsFromPoint(x, y).some(node =>
     node.matches('a, button:not(.escaped-bug), input, textarea, select, summary, [role="button"]'));
-}
-
-function triage({ x, y }, repeat) {
-  if (repeat) return ['Closed as duplicate', 'We checked. It’s the same bug wearing a different hat.'];
-  if (document.elementFromPoint(x, y)?.closest('a[target="_blank"]')) {
-    return ['Out of scope', 'Third-party bug. Please contact its parents.'];
-  }
-  if (location.pathname.startsWith('/ctf')) return ['Intended behavior', 'We gave it a flag and called it a challenge.'];
-  if (location.pathname.startsWith('/blog')) return ['Informational', 'Technically, it’s a bookworm.'];
-  if (location.pathname === '/about') return ['Known issue', 'It’s been on the team longer than I have.'];
-  return ['Unable to reproduce', 'We looked everywhere. Please ignore the bug pictured above.'];
 }
 
 function puff(x, y) {
@@ -64,6 +61,18 @@ function render({ button, x, y, facing }) {
   button.style.setProperty('--bug-facing', facing);
 }
 
+// Move the beetle itself along the arc so a midair catch uses its actual position.
+function jump(bug, now) {
+  const { x, y, start } = bug.jump;
+  const t = clamp((now - start - 80) / 440, 1, 0);
+  const height = Math.min(68, Math.max(0, y - 100));
+  bug.x = x + bug.facing * 90 * t;
+  bug.y = y - 4 * height * t * (1 - t);
+  bug.button.style.scale = t < 1 ? Math.min(1, t * 3) : '';
+  render(bug);
+  if (t === 1) bug.jump = null;
+}
+
 export function createColony({ react, reducedMotion }) {
   const report = document.querySelector('.bug-report');
   const bugs = new Set();
@@ -71,8 +80,8 @@ export function createColony({ react, reducedMotion }) {
   let nextShell = 0;
 
   function onCatch(bug) {
-    const [title, reason] = triage(bug, caught);
-    caught = { x: bug.x, y: bug.y, shell: bug.shell };
+    const [title, reason] = bug.verdict;
+    caught = bug;
     const specimen = report.querySelector('.bug-specimen');
     specimen.style.setProperty('--bug-shell', bug.shell);
     specimen.replaceChildren(bugSprite(bug.button.dataset.activity));
@@ -82,7 +91,8 @@ export function createColony({ react, reducedMotion }) {
   }
 
   report.addEventListener('close', () => {
-    const { x, y, shell } = caught;
+    const { x, y, shell, verdict } = caught;
+    caught = undefined;
     if (report.returnValue === 'fix') {
       if (!reducedMotion.matches) puff(x, y);
       release(x, y, { split: true });
@@ -91,7 +101,7 @@ export function createColony({ react, reducedMotion }) {
       const snack = bugSprite('panic');
       snack.style.setProperty('--bug-shell', shell);
       react('much protein bug free', { snack });
-    } else release(x, y, { shell });
+    } else release(x, y, { shell, verdict });
     report.returnValue = '';
   });
 
@@ -112,7 +122,7 @@ export function createColony({ react, reducedMotion }) {
     for (const bug of bugs) {
       // One short dash on approach. Closing the last few pixels always wins.
       const gap = distance(pointer, bug);
-      if (!previous || bug.leaving || bug.button.dataset.activity !== 'walk' ||
+      if (!previous || bug.jump || bug.leaving || bug.button.dataset.activity !== 'walk' ||
           distance(previous, bug) < dodgeDistance || gap >= dodgeDistance || gap < 35 || bug.button.matches(':focus')) continue;
       pose(bug, 'panic', 0.6);
       bug.goal = escapeGoal(bug, pointer);
@@ -173,7 +183,8 @@ export function createColony({ react, reducedMotion }) {
         bug.button.style.pointerEvents = overControl(bug) ? 'none' : '';
         bug.checkAt = now + 120;
       }
-      advance(bug, dt);
+      if (bug.jump) jump(bug, now);
+      else advance(bug, dt);
     }
     if (bugs.size) frame = requestAnimationFrame(tick);
   }
@@ -191,7 +202,7 @@ export function createColony({ react, reducedMotion }) {
     release(spot.x, spot.y, { peek: true });
   }
 
-  function release(x, y, { split = false, peek = false, shell } = {}) {
+  function release(x, y, { split = false, peek = false, shell, verdict, source } = {}) {
     // Limit spontaneous releases. A fix always exchanges just the captured bug for two.
     if (!split && !shell && bugs.size >= 3) return;
     const center = split ? clamp(x, innerWidth, radius * 2.4) : x;
@@ -204,6 +215,7 @@ export function createColony({ react, reducedMotion }) {
       const bug = {
         x: clamp(center + (split ? facing * 40 : 0), innerWidth), y: clamp(y, innerHeight),
         shell: shell || shells[nextShell++ % shells.length],
+        verdict: verdict ?? verdicts[Math.floor(Math.random() * verdicts.length)],
         facing, button, life: 19 + Math.random() * 6, checkAt: 0,
         goal: { x: clamp(center + facing * 230, innerWidth), y: clamp(y + Math.random() * 220 - 110, innerHeight) }
       };
@@ -219,6 +231,17 @@ export function createColony({ react, reducedMotion }) {
           else remove(bug);
         }, bug.life * 1000);
       } else {
+        if (source) {
+          bug.jump = { x: bug.x, y: bug.y, start: performance.now() };
+          button.style.scale = 0;
+          source.animate([
+            { scale: '1' },
+            { scale: '1.2 .68', offset: .18 },
+            { scale: '.87 1.18', offset: .38 },
+            { scale: '1.06 .95', offset: .68 },
+            { scale: '1' }
+          ], { duration: 460, easing: 'ease-in-out' });
+        }
         if (peek) {
           bug.goal = null;
           pose(bug, 'look', 2.2);
@@ -237,6 +260,7 @@ export function createColony({ react, reducedMotion }) {
         ], { duration: 460, easing: 'ease-out' });
       }
     }
+    return true;
   }
 
   return { release, visit, clear: () => bugs.forEach(remove) };
