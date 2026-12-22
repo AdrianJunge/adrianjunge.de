@@ -58,11 +58,16 @@ for (const width of [390, 1440]) {
     await page.goto('/about#kitctf');
     await expect(page.locator('#achievements')).toHaveAttribute('open', '');
     await expect(page.locator('#kitctf > .profile-card-details')).toHaveAttribute('open', '');
-    await expect.poll(() => page.locator('#kitctf').evaluate(card => {
+    const headerIsBelowTaskbar = (nativeScroll = false) => page.locator('#kitctf').evaluate((card, nativeScroll) => {
+      if (nativeScroll) card.scrollIntoView({ block: 'start', behavior: 'instant' });
       const bounds = card.getBoundingClientRect();
       const header = card.querySelector('.aboutme-card-header').getBoundingClientRect();
       const taskbarBottom = document.getElementById('top-taskbar').getBoundingClientRect().bottom;
       return bounds.top >= taskbarBottom + 8 && bounds.top <= taskbarBottom + 48 && header.bottom <= innerHeight;
-    })).toBe(true);
+    }, nativeScroll);
+    await expect.poll(() => headerIsBelowTaskbar()).toBe(true);
+    // Native fragment alignment can run after JavaScript reveals the card.
+    // Measure it immediately so another animation frame cannot hide a bad offset.
+    expect(await headerIsBelowTaskbar(true)).toBe(true);
   });
 }
