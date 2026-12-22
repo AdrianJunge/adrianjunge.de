@@ -1,21 +1,52 @@
 import { test, expect } from '@playwright/test';
 
-test('fixing a bug releases two more and Doge can eat one with reduced motion', async ({ page }) => {
+async function fixBugWithRandom(page, sample) {
+  await page.locator('.bug-report').evaluate(async (dialog, sample) => {
+    const originalRandom = Math.random;
+    Math.random = () => sample;
+    try {
+      const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+      dialog.querySelector('[value="fix"]').click();
+      await closed;
+    } finally {
+      Math.random = originalRandom;
+    }
+  }, sample);
+}
+
+for (let count = 0; count <= 7; count++) {
+  test(`fixing a bug releases ${count} new bug${count === 1 ? '' : 's'} throughout its random interval`, async ({ page }) => {
+    await page.goto('/');
+    const bugs = page.getByRole('button', { name: 'Catch escaped bug' });
+    let total = 0;
+    // Both ends of every equally sized interval must produce the same count.
+    for (const sample of [count / 8, (count + 1) / 8 - Number.EPSILON]) {
+      await page.getByRole('button', { name: 'Let a bug escape' }).click();
+      await bugs.last().press('Enter');
+      await fixBugWithRandom(page, sample);
+      total += count;
+      await expect(bugs).toHaveCount(total);
+      await expect(page.locator('.doge-thought:visible')).toHaveText(`1 bug fixed ${count} new bug${count === 1 ? '' : 's'}`);
+    }
+  });
+}
+
+test('fixing a bug preserves other bugs and Doge can eat one with reduced motion', async ({ page }) => {
   await page.goto('/');
   const bug = page.getByRole('button', { name: 'Catch escaped bug' });
   await page.getByRole('button', { name: 'Let a bug escape' }).click();
   await bug.click();
   const report = page.locator('.bug-report');
-  await report.getByRole('button', { name: 'Fix bug' }).click();
+  await fixBugWithRandom(page, 0.3125);
   await expect(bug).toHaveCount(2);
   const survivor = await bug.last().elementHandle();
   await bug.first().press('Enter');
-  await report.getByRole('button', { name: 'Fix bug' }).click();
-  await expect(bug).toHaveCount(3);
+  await fixBugWithRandom(page, 0);
+  await expect(bug).toHaveCount(1);
   expect(await survivor.evaluate(element => element.isConnected)).toBe(true);
   await bug.first().press('Enter');
   await report.getByText('Feed Doge').click();
-  await expect(bug).toHaveCount(2);
+  await expect(bug).toHaveCount(0);
   await expect(page.locator('.doge-thought')).toContainText('much protein');
   await expect(page.locator('.doge-thought .doge-cookie')).toBeHidden();
   await expect(page.locator('.doge-bite')).toHaveCount(0);
@@ -29,6 +60,7 @@ test('fixing a bug releases two more and Doge can eat one with reduced motion', 
 
 test('dismissing a report frees the beetle and fixing it splits it in place', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Let a bug escape' }).click();
   const bug = page.getByRole('button', { name: 'Catch escaped bug' });
@@ -45,19 +77,25 @@ test('dismissing a report frees the beetle and fixing it splits it in place', as
   await bug.press('Enter');
   await expect(report).toHaveAccessibleName(verdict);
 
-  // Measure on close, before the next animation frame can move either beetle.
+  // Measure on close, before the next animation frame can move any beetle.
   const offsets = await report.evaluate(async dialog => {
-    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
-    dialog.querySelector('[value="fix"]').click();
-    await closed;
-    const puff = document.querySelector('.bug-puff').getBoundingClientRect();
-    return Array.from(document.querySelectorAll('.escaped-bug'), beetle => {
-      const box = beetle.getBoundingClientRect();
-      return Math.hypot(box.x + box.width / 2 - puff.x - puff.width / 2,
-                        box.y + box.height / 2 - puff.y - puff.height / 2);
-    });
+    const originalRandom = Math.random;
+    Math.random = () => 1 - Number.EPSILON;
+    try {
+      const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+      dialog.querySelector('[value="fix"]').click();
+      await closed;
+      const puff = document.querySelector('.bug-puff').getBoundingClientRect();
+      return Array.from(document.querySelectorAll('.escaped-bug'), beetle => {
+        const box = beetle.getBoundingClientRect();
+        return Math.hypot(box.x + box.width / 2 - puff.x - puff.width / 2,
+                          box.y + box.height / 2 - puff.y - puff.height / 2);
+      });
+    } finally {
+      Math.random = originalRandom;
+    }
   });
-  expect(offsets).toHaveLength(2);
+  expect(offsets).toHaveLength(7);
   expect(Math.max(...offsets)).toBeLessThan(2);
 });
 

@@ -73,7 +73,6 @@ function puff(x, y) {
   burst.setAttribute('aria-hidden', 'true');
   burst.style.left = x + 'px';
   burst.style.top = y + 'px';
-  // Leave the horizontal path clear as the two beetles jump apart.
   for (const [dx, dy] of [[-21, -32], [8, -49], [24, -23], [39, 15], [12, 31], [-19, 39], [-35, 13]]) {
     const wisp = document.createElement('span');
     wisp.style.setProperty('--dx', dx + 'px');
@@ -131,9 +130,10 @@ export function createColony({ react, reducedMotion }) {
     const { x, y, shell, verdict } = caught;
     caught = undefined;
     if (report.returnValue === 'fix') {
+      const count = Math.floor(Math.random() * 8);
       if (!reducedMotion.matches) puff(x, y);
-      release(x, y, { split: true });
-      react('1 bug fixed 2 new bugs');
+      release(x, y, { split: true, count });
+      react(`1 bug fixed ${count} new bug${count === 1 ? '' : 's'}`);
     } else if (report.returnValue === 'feed') {
       const snack = bugSprite('panic');
       snack.style.setProperty('--bug-shell', shell);
@@ -243,22 +243,28 @@ export function createColony({ react, reducedMotion }) {
     release(spot.x, spot.y, { peek: true });
   }
 
-  function release(x, y, { split = false, peek = false, shell, verdict, source } = {}) {
+  function release(x, y, { split = false, count = 1, peek = false, shell, verdict, source } = {}) {
     // Stationary beetles would otherwise stack up directly below the emoji.
     if (source && reducedMotion.matches && bugs.size) ({ x, y } = openSpot(false));
-    const center = split ? clamp(x, innerWidth, radius * 2.4) : x;
-    if (reducedMotion.matches && overControl({ x, y })) y += y < innerHeight / 2 ? 70 : -70;
-    for (const facing of split ? [-1, 1] : [x < innerWidth / 2 ? 1 : -1]) {
+    const spread = split && count > 1 ? Math.min(40 + (count - 2) * 8, innerWidth / 2 - radius, innerHeight / 2 - radius) : 0;
+    const center = split ? clamp(x, innerWidth, radius + spread) : x;
+    let centerY = split ? clamp(y, innerHeight, radius + spread) : y;
+    if (reducedMotion.matches && overControl({ x: center, y: centerY })) centerY += centerY < innerHeight / 2 ? 70 : -70;
+    for (let index = 0; index < count; index++) {
+      const angle = Math.PI + index * 2 * Math.PI / count;
+      const offsetX = Math.cos(angle) * spread;
+      const offsetY = Math.sin(angle) * spread;
+      const facing = split && count > 1 ? (offsetX < 0 ? -1 : 1) : (x < innerWidth / 2 ? 1 : -1);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'escaped-bug';
       button.setAttribute('aria-label', 'Catch escaped bug');
       const bug = {
-        x: clamp(center + (split ? facing * 40 : 0), innerWidth), y: clamp(y, innerHeight),
+        x: clamp(center + offsetX, innerWidth), y: clamp(centerY + offsetY, innerHeight),
         shell: shell || shells[nextShell++ % shells.length],
         verdict: verdict ?? verdicts[Math.floor(Math.random() * verdicts.length)],
         facing, button, life: 19 + Math.random() * 6, checkAt: 0,
-        goal: { x: clamp(center + facing * 230, innerWidth), y: clamp(y + Math.random() * 220 - 110, innerHeight) }
+        goal: { x: clamp(center + facing * 230, innerWidth), y: clamp(centerY + Math.random() * 220 - 110, innerHeight) }
       };
       button.style.setProperty('--bug-shell', bug.shell);
       button.addEventListener('click', () => {
@@ -295,7 +301,7 @@ export function createColony({ react, reducedMotion }) {
       document.body.append(button);
       if (split && !reducedMotion.matches) {
         button.animate([
-          { transform: `translateX(${x - bug.x}px) scale(.2)` },
+          { transform: `translate(${x - bug.x}px, ${y - bug.y}px) scale(.2)` },
           { transform: 'translateY(-28px) scale(1.08)', offset: .55 },
           { transform: 'translateY(0) scale(1)' }
         ], { duration: 460, easing: 'ease-out' });
