@@ -3,12 +3,49 @@ import { bugSprite } from 'bug_sprite';
 const activities = ['look', 'sleep', 'chill', 'drink', 'eat', 'shower'];
 const shells = ['var(--bug-sky)', 'var(--bug-mint)', 'var(--bug-ice)', 'var(--bug-blue)'];
 const verdicts = [
-  ['Closed as duplicate', 'We checked. It’s the same bug wearing a different hat.'],
-  ['Out of scope', 'Third-party bug. Please contact its parents.'],
-  ['Intended behavior', 'We gave it a flag and called it a challenge.'],
-  ['Informational', 'Technically, it’s a bookworm.'],
-  ['Known issue', 'It’s been on the team longer than I have.'],
-  ['Unable to reproduce', 'We looked everywhere. Please ignore the bug pictured above.']
+  ['Closed as duplicate', 'Thanks for confirming we still haven’t fixed this.'],
+  ['Third-party bug', 'The feature is ours. The bug is theirs.'],
+  ['Out of scope', 'It was in scope when you reported it. We fixed that.'],
+  ['Intended behavior', 'Try refreshing the docs. It’s in there now.'],
+  ['Informational', 'We’ve learned a lot. You’ve earned nothing.'],
+  ['Already tracked internally', 'The original ticket is old enough to vote.'],
+  ['Unable to reproduce', 'We tried the first two steps and everything looked fine.'],
+  ['Won’t fix', 'Glad at least one of us cares this much.'],
+  ['Low severity', 'We checked the budget. It’s a low.'],
+  ['Bounty approved', 'Nice find! Your bounty should arrive in roughly 90 business days.'],
+  ['False positive', 'We ran your demo three times. It only worked three times.'],
+  ['Unrealistic PoC', 'Your exact copy of mainnet isn’t quite close enough to mainnet.'],
+  ['Eligible for mediation', 'Don’t like our verdict? Request mediation for just $250.'],
+  ['Theoretical impact', 'Let’s wait until someone actually exploits it.'],
+  ['Daily submission limit reached', 'Please ask the remaining bugs to come back tomorrow.'],
+  ['Program paused', 'Interesting timing. We paused the program 30 seconds ago.'],
+  ['Best practices only', 'We’ve marked it as a nice-to-have. Like security.'],
+  ['Insufficient reputation', 'Please find more bugs before we let you report bugs.'],
+  ['KYC required', 'Just your passport, a selfie and your bank PIN.'],
+  ['Program policy violation', 'You were supposed to find the bug without triggering it.'],
+  ['Unrealistic preconditions', 'This requires an attacker with internet access.'],
+  ['Bounty split', 'We’ve split the bounty equally between you and the 42 people we notified internally.'],
+  ['Economically infeasible', 'Nobody has that much money. Please stop mentioning flash loans.'],
+  ['Requires user interaction', 'Our users would never click a suspicious link.'],
+  ['Under legal review', 'Our lawyers are checking whether it’s cheaper to sue you.'],
+  ['Automated rejection', 'Your report was rejected by our AI with 42% confidence and 0% understanding.'],
+  ['Closed due to inactivity', 'We took four months to reply. You had the weekend.'],
+  ['Single root cause', 'The same bug affects 83 endpoints. We’ll pay for one.'],
+  ['Unsupported version', 'We stopped supporting that version. We still run it, though.'],
+  ['Non-default configuration', 'Disabled by default. Enabled in step two of our installation guide.'],
+  ['Publicly available information', 'Well, it’s public now.'],
+  ['Test environment only', 'Those are dummy accounts. Please don’t log out the customers using them.'],
+  ['Missing version information', '“Latest” was a different version when we finally opened your report.'],
+  ['Submission fee required', 'Please pay $100 for the privilege of working for free.'],
+  ['Bounty capped', 'Millions in customer funds at risk. Unfortunately, our generosity is capped at $5,000.'],
+  ['No bounty awarded', 'We put it to a vote. Finance won.'],
+  ['Paid in native tokens', 'We paid your $5,000 bounty in 50,000 native tokens. They’re worth $37 now. Combined.'],
+  ['Payout method pending', 'Cash or tokens? We’ll pick whichever costs us less.'],
+  ['Customer data leaked', 'We never told our customers. That’s what “Have I Been Pwned” is for.'],
+  ['Escalated', 'Your report is now being ignored by someone more senior.'],
+  ['Report acknowledged', 'Our average first response time is six minutes. We don’t track the second.'],
+  ['Reputation points awarded', 'We hope your landlord accepts points.'],
+  ['Video PoC required', 'Could you film yourself reading us the reproduction steps?']
 ];
 const radius = 30;
 const dodgeDistance = 95;
@@ -189,22 +226,26 @@ export function createColony({ react, reducedMotion }) {
     if (bugs.size) frame = requestAnimationFrame(tick);
   }
 
-  // Start in view even on a dense article. Prefer a spot clear of buttons
-  // and other bugs, with room in front for the telescope.
-  function visit() {
-    if (bugs.size >= 2) return;
+  // Prefer a spot clear of controls and other bugs. Visitors need room for the telescope.
+  function openSpot(peek) {
     let spot;
     for (let attempt = 0; attempt < 12; attempt++) {
-      const side = Math.random() < .5 ? .2 : .8;
+      const side = peek ? (Math.random() < .5 ? .2 : .8) : .1 + Math.random() * .8;
       spot = { x: innerWidth * side, y: innerHeight * (.28 + Math.random() * .46) };
-      if (!overControl(spot) && [...bugs].every(other => distance(other, spot) > 100)) break;
+      if (!overControl(spot) && [...bugs].every(other => distance(other, spot) > (peek ? 100 : radius * 2))) break;
     }
+    return spot;
+  }
+
+  function visit() {
+    if (bugs.size >= 2) return;
+    const spot = openSpot(true);
     release(spot.x, spot.y, { peek: true });
   }
 
   function release(x, y, { split = false, peek = false, shell, verdict, source } = {}) {
-    // Limit spontaneous releases. A fix always exchanges just the captured bug for two.
-    if (!split && !shell && bugs.size >= 3) return;
+    // Stationary beetles would otherwise stack up directly below the emoji.
+    if (source && reducedMotion.matches && bugs.size) ({ x, y } = openSpot(false));
     const center = split ? clamp(x, innerWidth, radius * 2.4) : x;
     if (reducedMotion.matches && overControl({ x, y })) y += y < innerHeight / 2 ? 70 : -70;
     for (const facing of split ? [-1, 1] : [x < innerWidth / 2 ? 1 : -1]) {
@@ -260,7 +301,6 @@ export function createColony({ react, reducedMotion }) {
         ], { duration: 460, easing: 'ease-out' });
       }
     }
-    return true;
   }
 
   return { release, visit, clear: () => bugs.forEach(remove) };

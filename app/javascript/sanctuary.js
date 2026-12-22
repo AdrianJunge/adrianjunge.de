@@ -138,9 +138,8 @@ if (emoji) {
   emoji.addEventListener('click', async () => {
     const game = await bugs();
     const { left, top, width, height } = emoji.getBoundingClientRect();
-    if (game.release(left + width / 2, top + height / 2, { source: emoji.parentElement })) {
-      react('hey! that one was mine');
-    }
+    game.release(left + width / 2, top + height / 2, { source: emoji.parentElement });
+    react('hey! that one was mine');
   });
 }
 
