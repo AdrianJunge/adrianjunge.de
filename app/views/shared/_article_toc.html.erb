@@ -12,6 +12,8 @@
         <%= render "shared/post_progress", word_total: word_total %>
       <% end %>
     </summary>
-    <div id="toc-body"><%= render "shared/toc_links", headings: headings %></div>
+    <div class="toc-links-panel">
+      <div id="toc-body"><%= render "shared/toc_links", headings: headings %></div>
+    </div>
   </details>
 </nav>

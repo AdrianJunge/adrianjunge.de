@@ -9,6 +9,7 @@ Rails.application.routes.draw do
 
   root "landing#index"
   get "/up", to: "rails/health#show", as: :rails_health_check
+  get "/importmap.json", to: "importmaps#show", defaults: { format: :json }
 
   get "/about", to: "aboutme#index", as: :about
   get "/search/index.json", to: "search#data", as: :site_search_index, defaults: { format: :json }

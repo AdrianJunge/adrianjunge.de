@@ -14,29 +14,137 @@ async function expectNoHorizontalOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
+test('Doge’s reply leaves space above the portrait and below the primary links', async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Let a bug escape' }).tap();
+    const thought = page.locator('.landing-doge .doge-thought');
+    await expect(thought).toBeVisible();
+    const bubble = await thought.boundingBox();
+    const panel = await page.locator('.landing-profile-panel').boundingBox();
+    const portrait = await page.locator('.landing-profile-image').boundingBox();
+    const links = await page.locator('.landing-actions').boundingBox();
+    expect(bubble.y + bubble.height / 2).toBeLessThan(panel.y);
+    expect(portrait.y - (bubble.y + bubble.height)).toBeGreaterThanOrEqual(16);
+    expect(bubble.y).toBeGreaterThan(links.y + links.height);
+  }
+});
+
 test('navigation and feed controls remain reachable at narrow and landscape sizes', async ({ page }) => {
   for (const viewport of [
     { width: 320, height: 568 }, { width: 360, height: 640 },
     { width: 390, height: 844 }, { width: 430, height: 932 },
     { width: 480, height: 800 }, { width: 600, height: 800 },
-    { width: 667, height: 320 },
+    { width: 667, height: 320 }, { width: 720, height: 360 },
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    const controls = page.locator('#top-taskbar .taskbar-link, #top-taskbar .taskbar-button-container');
+    const toggle = page.locator('.taskbar-page-toggle');
+    const pages = page.locator('#taskbar-pages');
+    await expect(toggle).toHaveText('Home');
+    await expect(pages).toBeHidden();
+    expect((await page.locator('.top-taskbar-inner').boundingBox()).width).toBeLessThan(viewport.width);
+    const controls = page.locator('#top-taskbar .taskbar-page-toggle, #top-taskbar .taskbar-button-container');
+    await expect(controls).toHaveCount(3);
     for (const control of await controls.all()) {
       await expectWithinViewport(control, page);
       const rectangle = await control.boundingBox();
       expect(rectangle.width).toBeGreaterThanOrEqual(44);
       expect(rectangle.height).toBeGreaterThanOrEqual(44);
     }
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expectWithinViewport(pages, page);
+    await expect(pages.getByRole('link')).toHaveCount(5);
+    await expect(pages.locator('[aria-current="page"]')).toHaveText('Home');
+    for (const link of await pages.getByRole('link').all()) {
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
     await page.locator('.taskbar-feed-toggle').tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(pages).toBeHidden();
     await expect(page.locator('.taskbar-feed-menu')).toHaveAttribute('open', '');
     await expectWithinViewport(page.locator('.taskbar-feed-dropdown'), page);
     await expect(page.locator('.taskbar-feed-option')).toHaveCount(3);
     await page.touchscreen.tap(2, viewport.height - 2);
     await expect(page.locator('.taskbar-feed-menu')).not.toHaveAttribute('open');
     await expectNoHorizontalOverflow(page);
+  }
+});
+
+test('the mobile navigation follows the active section and restores focus on Escape', async ({ page }) => {
+  await page.goto('/blog/java-strings');
+  const toggle = page.locator('.taskbar-page-toggle');
+  const pages = page.locator('#taskbar-pages');
+  await expect(toggle).toHaveText('Blog');
+  await toggle.press('Enter');
+  await pages.getByRole('link', { name: 'Timeline' }).press('Escape');
+  await expect(pages).toBeHidden();
+  await expect(toggle).toBeFocused();
+
+  await toggle.tap();
+  await pages.getByRole('link', { name: 'Timeline' }).tap();
+  await expect(page).toHaveURL(/\/timeline$/);
+  await expect(toggle).toHaveText('Timeline');
+  await toggle.tap();
+  await page.touchscreen.tap(2, 2);
+  await expect(pages).toBeHidden();
+
+  await toggle.tap();
+  await page.setViewportSize({ width: 721, height: 600 });
+  await expect(toggle).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(pages.getByRole('link')).toHaveCount(5);
+});
+
+test('compact contents open upward, follow the viewport and stop before the footer', async ({ page }) => {
+  for (const [width, height, path] of [
+    [390, 844, '/blog/java-strings'],
+    [667, 320, '/ctf/ehax/fantastic-doom'],
+    [1400, 900, '/blog/java-strings'],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    const bar = page.locator('#toc');
+    const summary = bar.locator('summary');
+    const links = bar.locator('#toc-body');
+    await expect(bar).toHaveAttribute('data-toc-enhanced', 'true');
+    const start = await bar.boundingBox();
+    expect(height - start.y - start.height).toBeLessThanOrEqual(24);
+    const track = await bar.locator('.article-progress-track').boundingBox();
+    expect(track.x).toBeGreaterThan(start.x);
+    expect(track.x + track.width).toBeLessThan(start.x + start.width);
+    await page.evaluate(() => scrollTo(0, 1000));
+    await expectWithinViewport(bar, page);
+    expect((await bar.boundingBox()).y).toBeCloseTo(start.y, 0);
+
+    await summary.tap();
+    await expect(links).toBeVisible();
+    await expectWithinViewport(links, page);
+    const panel = await bar.locator('.toc-links-panel').boundingBox();
+    const list = await links.boundingBox();
+    expect(panel.y + panel.height).toBeLessThanOrEqual(start.y + 1);
+    // The native scrollbar must fit inside the rounded top right corner.
+    expect(list.y).toBeGreaterThan(panel.y);
+    expect(list.x + list.width).toBeLessThan(panel.x + panel.width);
+    expect((await bar.boundingBox()).y).toBeCloseTo(start.y, 0);
+    expect(await page.evaluate(() => scrollY)).toBe(1000);
+
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const article = await page.locator('.writeup-container').boundingBox();
+    const end = await bar.boundingBox();
+    const footer = await page.locator('.site-footer').boundingBox();
+    expect(end.y).toBeGreaterThanOrEqual(article.y + article.height);
+    expect(end.y - article.y - article.height).toBeLessThanOrEqual(24);
+    expect(end.y + end.height).toBeLessThanOrEqual(footer.y);
+    await summary.tap();
+    await expect(links).toBeHidden();
+    expect((await bar.boundingBox()).y).toBeCloseTo(end.y, 0);
+    await summary.tap();
+    await expect.poll(async () => (await links.boundingBox()).y).toBeGreaterThanOrEqual(
+      await page.locator('#top-taskbar').evaluate(el => el.getBoundingClientRect().bottom)
+    );
   }
 });
 
@@ -57,8 +165,9 @@ test('the last contents link can be tapped without the progress meter covering i
     await expect(heading).toBeFocused();
     await expect.poll(async () => heading.evaluate(element => {
       const rectangle = element.getBoundingClientRect();
-      const toc = document.querySelector('#toc').getBoundingClientRect();
-      return rectangle.top >= toc.bottom && rectangle.top < innerHeight;
+      const header = document.querySelector('#top-taskbar').getBoundingClientRect();
+      const links = document.querySelector('#toc-body').getBoundingClientRect();
+      return rectangle.top >= header.bottom && rectangle.top < links.top;
     })).toBe(true);
     await expectNoHorizontalOverflow(page);
   }
@@ -188,7 +297,8 @@ test('a search result on the current page closes search and opens its destinatio
     await expect(match).toHaveText('GuardedString');
     await expect.poll(async () => match.evaluate(element => {
       const rectangle = element.getBoundingClientRect();
-      return rectangle.top >= document.querySelector('#toc').getBoundingClientRect().bottom && rectangle.bottom <= innerHeight;
+      return rectangle.top >= document.querySelector('#top-taskbar').getBoundingClientRect().bottom &&
+        rectangle.bottom <= document.querySelector('#toc').getBoundingClientRect().top;
     })).toBe(true);
   }
 });
@@ -302,11 +412,7 @@ test('sticky contents stay above overlapping code copy buttons', async ({ page }
         }
       }
 
-      await copy.evaluate(button => {
-        const panel = document.querySelector('#toc').getBoundingClientRect();
-        const rectangle = button.getBoundingClientRect();
-        scrollBy(0, rectangle.top - panel.bottom - 40);
-      });
+      await copy.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await copy.tap();
       await expect(block.locator('.copy-check-icon')).toBeVisible();
       expect(await page.evaluate(() => window.mobileCopiedText)).toBe(source);

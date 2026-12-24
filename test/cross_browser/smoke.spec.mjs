@@ -82,6 +82,33 @@ test('the desktop contents sidebar has its final layout while article scripts lo
   expect(await layout()).toEqual(initial);
 });
 
+test('reading progress includes the first visible text and ends with the article body', async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/blog/java-strings');
+    const meter = page.locator('[data-article-progress]');
+    const words = async () => Number((await meter.locator('[data-article-progress-current]').textContent()).replace(/\D/g, ''));
+    await expect.poll(words).toBeGreaterThan(0);
+    const initial = await words();
+    await page.evaluate(() => scrollTo(0, 200));
+    await expect.poll(words).toBeGreaterThan(initial);
+    if (width === 390) {
+      const before = await words();
+      await page.locator('.article-toc-compact > summary').click();
+      expect(await words()).toBe(before);
+    }
+
+    await page.locator('.writeup-container > .markdown-content').evaluate(body => {
+      scrollBy(0, body.getBoundingClientRect().bottom - innerHeight + 80);
+    });
+    const total = Number(await meter.getAttribute('data-word-total'));
+    await expect.poll(words).toBe(total);
+    await expect(meter).toHaveAttribute('aria-valuenow', '100');
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(words).toBe(initial);
+  }
+});
+
 test('article contents reach and focus the heading at wide and compact widths', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -97,7 +124,7 @@ test('article contents reach and focus the heading at wide and compact widths', 
     const heading = page.locator(`[id=${JSON.stringify(decodeURIComponent(href.slice(1)))}]`).locator('..');
     await expect(heading).toBeFocused();
     await expect.poll(async () => heading.evaluate(element => {
-      const boundary = innerWidth <= 1400 ? document.querySelector('#toc') : document.querySelector('#top-taskbar');
+      const boundary = document.querySelector('#top-taskbar');
       return Math.abs(element.getBoundingClientRect().top - boundary.getBoundingClientRect().bottom - 16);
     })).toBeLessThan(3);
     await page.keyboard.press('Tab');

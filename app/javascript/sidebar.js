@@ -13,34 +13,47 @@ function initTaskbarHeight() {
   update();
 }
 
-function initFeedMenus() {
-  const feedMenus = Array.from(document.querySelectorAll('.taskbar-feed-menu'));
-  if (feedMenus.length === 0) return;
+function initTaskbarMenus() {
+  const toggle = document.querySelector('.taskbar-page-toggle');
+  const pages = document.getElementById('taskbar-pages');
+  const feeds = document.querySelector('.taskbar-feed-menu');
+  if (!toggle || !pages || !feeds) return;
 
-  document.addEventListener('click', event => {
-    feedMenus.forEach(menu => {
-      if (!menu.contains(event.target)) menu.open = false;
-    });
-  });
+  const pagesOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+  const closePages = () => toggle.setAttribute('aria-expanded', 'false');
+  const closeAll = () => {
+    closePages();
+    feeds.open = false;
+  };
 
+  function dismissOutside({ target }) {
+    if (pagesOpen() && !toggle.contains(target) && !pages.contains(target)) closePages();
+    if (feeds.open && !feeds.contains(target)) feeds.open = false;
+  }
+
+  toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(!pagesOpen())));
+  // WebKit can skip click when a tap lands on empty space.
+  document.addEventListener('pointerdown', dismissOutside);
+  document.addEventListener('focusin', dismissOutside);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-
-    feedMenus.forEach(menu => {
-      if (!menu.open) return;
-
-      menu.open = false;
-      const toggle = menu.querySelector('.taskbar-feed-toggle');
-      if (toggle) toggle.focus();
-    });
+    if (pagesOpen()) {
+      closePages();
+      toggle.focus();
+    } else if (feeds.open) {
+      feeds.open = false;
+      feeds.querySelector('summary').focus();
+    }
   });
+  matchMedia('(max-width: 720px)').addEventListener('change', closeAll);
+  window.addEventListener('pagehide', closeAll);
 }
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initTaskbarHeight);
-  document.addEventListener('DOMContentLoaded', initFeedMenus);
+  document.addEventListener('DOMContentLoaded', initTaskbarMenus);
 } else {
   initTaskbarHeight();
-  initFeedMenus();
+  initTaskbarMenus();
 }

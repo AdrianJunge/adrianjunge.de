@@ -23,6 +23,7 @@ function initBlogTOC() {
   const compactToc = window.matchMedia('(max-width: 1400px)');
   const toc = document.getElementById('toc');
   const tocDisclosure = toc?.querySelector('.article-toc-compact');
+  const tocPanel = tocDisclosure?.querySelector('.toc-links-panel');
   let wideTocCollapsed = false;
 
   function prefersReducedMotion() {
@@ -104,11 +105,7 @@ function initBlogTOC() {
       window.getComputedStyle(document.documentElement).getPropertyValue('--top-taskbar-height')
     ) || 0;
 
-    const taskbarOffset = Math.max(taskbarBottom, configuredHeight) + 16;
-    if (!compactToc.matches || !toc || toc.hidden) return taskbarOffset;
-
-    const tocTop = parseFloat(window.getComputedStyle(toc).top) || taskbarOffset;
-    return Math.max(taskbarOffset, tocTop + toc.getBoundingClientRect().height + 16);
+    return Math.max(taskbarBottom, configuredHeight) + 16;
   }
 
   function setActiveLinkForId(id) {
@@ -163,7 +160,6 @@ function initBlogTOC() {
     };
     observeArticleLayout(article, refreshOffsets);
     window.addEventListener('resize', refreshOffsets);
-    tocDisclosure?.addEventListener('toggle', refreshOffsets);
     refreshOffsets();
     tocLinks.forEach((link) => {
       link.addEventListener('click', (event) => {
@@ -197,7 +193,9 @@ function initBlogTOC() {
     const indicated = document.querySelector(':target');
     if (indicated && indicated !== target) {
       const bounds = indicated.getBoundingClientRect();
-      if (bounds.bottom < topScrollOffset() || bounds.top > window.innerHeight) {
+      const bottomPanel = compactToc.matches && (tocDisclosure?.open ? tocPanel : toc);
+      const visibleBottom = bottomPanel ? bottomPanel.getBoundingClientRect().top : window.innerHeight;
+      if (bounds.bottom < topScrollOffset() || bounds.top > visibleBottom) {
         indicated.scrollIntoView({ block: 'center', behavior: 'instant' });
       }
       return;
@@ -287,6 +285,12 @@ function initBlogTOC() {
     }
   }
 
+  tocDisclosure?.addEventListener('toggle', () => {
+    if (!compactToc.matches || !tocDisclosure.open) return;
+    // At the footer on short screens, make room above the bar for the links.
+    const gap = tocPanel.getBoundingClientRect().top - topScrollOffset();
+    if (gap < 0) window.scrollBy({ top: gap, behavior: 'instant' });
+  });
   tocDisclosure?.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !compactToc.matches || !tocDisclosure.open) return;
     event.preventDefault();
@@ -456,6 +460,33 @@ function initHintSpoilers() {
   }));
 }
 
+// Weight the rendered blocks by their text, so scrolling past a tall image or
+// a gap doesn't advance the counter like scrolling through dense prose.
+function measureArticleWords(article) {
+  const origin = article.getBoundingClientRect().top;
+  const blocks = [];
+  let total = 0;
+  for (const block of article.children) {
+    // Skip generated heading numbers and code controls.
+    const text = block.querySelector('.markdown-heading-text, pre.highlight, figcaption') || block;
+    const words = text.innerText.match(/[\p{L}\p{N}][\p{L}\p{N}_-]*/gu)?.length || 0;
+    if (!words) continue;
+    const { top, bottom, height } = text.getBoundingClientRect();
+    if (!height) continue;
+    blocks.push({ top: top - origin, bottom: bottom - origin, height, words, before: total });
+    total += words;
+  }
+
+  // Normalize to the published Markdown total, which can differ from rendered text.
+  return position => {
+    if (!total) return 0;
+    const block = blocks.find(block => block.bottom > position);
+    if (!block) return 1;
+    const fraction = Math.max(0, (position - block.top) / block.height);
+    return (block.before + block.words * fraction) / total;
+  };
+}
+
 function initArticleProgress() {
   const progress = document.querySelector('[data-article-progress]');
   const article = document.querySelector('.writeup-container > .markdown-content') || document.querySelector('.markdown-content');
@@ -467,28 +498,29 @@ function initArticleProgress() {
   const currentNode = progress.querySelector('[data-article-progress-current]');
   const percentNode = progress.querySelector('[data-article-progress-percent]');
   const formatter = new Intl.NumberFormat(document.documentElement.lang || undefined);
+  const formattedTotal = formatter.format(totalWords);
+  let fractionAt;
   let ticking = false;
   let previousPercent = -1;
   let previousWords = -1;
 
-  function clamp(value) {
-    return Math.min(Math.max(value, 0), 1);
-  }
-
   function update() {
-    const rect = article.getBoundingClientRect();
-    const pageTop = window.scrollY + rect.top;
-    const readableHeight = Math.max(article.scrollHeight - (window.innerHeight * 0.55), 1);
-    const viewportAnchor = window.scrollY + (window.innerHeight * 0.35);
-    const ratio = clamp((viewportAnchor - pageTop) / readableHeight);
-    const percent = Math.round(ratio * 100);
+    // Opening the contents list temporarily covers text, but doesn't move the bar.
+    const bar = progress.closest('summary');
+    const edge = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+    const ratio = fractionAt(edge - article.getBoundingClientRect().top);
     const currentWords = Math.round(totalWords * ratio);
+    const percent = ratio < 0.01 ? Math.round(ratio * 1000) / 10 : Math.round(ratio * 100);
 
     if (percent !== previousPercent) {
       progress.style.setProperty('--article-progress', `${percent}%`);
       progress.setAttribute('aria-valuenow', percent.toString());
     }
-    if (currentNode && currentWords !== previousWords) currentNode.textContent = formatter.format(currentWords);
+    if (currentWords !== previousWords) {
+      const current = formatter.format(currentWords);
+      if (currentNode) currentNode.textContent = current;
+      progress.setAttribute('aria-valuetext', `About ${current} of ${formattedTotal} words reached`);
+    }
     if (percentNode && percent !== previousPercent) percentNode.textContent = `${percent}%`;
     previousPercent = percent;
     previousWords = currentWords;
@@ -501,11 +533,15 @@ function initArticleProgress() {
     window.requestAnimationFrame(update);
   }
 
+  function measure() {
+    fractionAt = measureArticleWords(article);
+    update();
+  }
+
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
   window.addEventListener('resize', scheduleUpdate);
-  document.querySelector('.article-toc-compact')?.addEventListener('toggle', scheduleUpdate);
-  observeArticleLayout(article, scheduleUpdate);
-  update();
+  observeArticleLayout(article, measure);
+  measure();
 }
 
 if (document.readyState === 'loading') {

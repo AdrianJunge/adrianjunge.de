@@ -27,7 +27,7 @@ class ArticleEnhancementsTest < ApplicationSystemTestCase
       position = page.evaluate_script(<<~JS)
         (() => {
           const heading = document.getElementById(#{fragment.to_json}).closest('h1,h2,h3,h4,h5,h6');
-          const boundary = #{width} <= 1400 ? document.getElementById('toc') : document.getElementById('top-taskbar');
+          const boundary = document.getElementById('top-taskbar');
           return { top: heading.getBoundingClientRect().top, boundary: boundary.getBoundingClientRect().bottom };
         })()
       JS

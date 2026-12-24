@@ -266,6 +266,17 @@ class ContentIndexTest < ActiveSupport::TestCase
     end
   end
 
+  test "the Joomla talk title stays searchable without becoming a tag on every appearance" do
+    items = ContentIndex.new(repository: production_content_repository).all_items
+    talks = items.select { |item| item[:kind] == "talk" && item[:source].start_with?("Teaching AI to hack Joomla") }
+    assert_not_empty talks
+    talks.each do |talk|
+      assert_not_includes talk[:tags], talk[:source]
+      assert_includes talk[:tags], "Joomla CMS"
+      assert_includes talk[:search_text], talk[:source].downcase
+    end
+  end
+
   test "blog source categories are indexed as content type tags" do
     research_item = @items.find { |candidate| candidate[:id] == "blog-alpha-post" }
     algorithm_item = @items.find { |candidate| candidate[:id] == "blog-beta-post" }

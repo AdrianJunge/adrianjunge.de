@@ -9,9 +9,7 @@ module SidebarHelper
   end
 
   def taskbar_icon_item(image_path:, label:, link: nil, icon_class:, label_class:, id: nil, target: nil, active: false)
-    icon = content_tag(:span, class: icon_class) do
-      image_tag(image_path, alt: "", width: 32, height: 32, class: "taskbar-icon-image", aria: { hidden: true })
-    end
+    icon = taskbar_icon(image_path, icon_class)
     item_classes = [ "taskbar-item", ("is-active" if active) ].compact.join(" ")
     control_classes = [ (link ? "taskbar-link" : "taskbar-button-container"), ("is-active" if active) ].compact.join(" ")
 
@@ -40,10 +38,8 @@ module SidebarHelper
 
   def taskbar_feed_item(icon_class:, label_class:)
     content_tag(:details, class: "taskbar-item taskbar-feed-menu") do
-      concat(content_tag(:summary, class: "taskbar-button-container taskbar-feed-toggle", aria: { label: "Feeds" }) do
-        concat(content_tag(:span, class: icon_class) do
-          image_tag("task-bar/feed.svg", alt: "", width: 32, height: 32, class: "taskbar-icon-image", aria: { hidden: true })
-        end)
+      concat(content_tag(:summary, class: "taskbar-button-container taskbar-feed-toggle", aria: { label: "Feeds" }, title: "Feeds") do
+        concat(taskbar_icon("task-bar/feed.svg", icon_class))
         concat(content_tag(:span, "Feeds", class: label_class))
       end)
 
@@ -66,34 +62,35 @@ module SidebarHelper
 
   private
 
+  def taskbar_icon(image_path, icon_class)
+    content_tag(:span, class: icon_class) do
+      image_tag(image_path, alt: "", width: 32, height: 32, class: "taskbar-icon-image", aria: { hidden: true })
+    end
+  end
+
   def top_taskbar_nodes(taskbar_items, taskbar_icon_class, taskbar_label_class)
-    rendered_links = []
+    items = default_taskbar_items + Array(taskbar_items)
+    items << { image_path: "task-bar/timeline.svg", label: "Timeline", link: timeline_path }
+    items.uniq! { |item| item[:link].to_s.presence || item[:label] }
+    current = items.find { |item| taskbar_link_active?(item[:link]) }
+    label = current ? current[:label] : "Menu"
+
     nodes = []
-
-    (default_taskbar_items + Array(taskbar_items)).each do |item|
-      link_key = item[:link].to_s.presence || item[:label].to_s
-      next if rendered_links.include?(link_key)
-
-      rendered_links << link_key
-      nodes << taskbar_icon_item(
-        image_path: item[:image_path],
-        label: item[:label],
-        link: item[:link],
-        icon_class: taskbar_icon_class,
-        label_class: taskbar_label_class,
-        target: item[:target],
-        active: taskbar_link_active?(item[:link])
-      )
+    nodes << content_tag(:button, type: "button", class: "taskbar-page-toggle",
+      aria: { controls: "taskbar-pages", expanded: false, label: "#{label}, navigation menu" }) do
+      concat(taskbar_icon(current ? current[:image_path] : "task-bar/home.svg", taskbar_icon_class))
+      concat(content_tag(:span, label, class: "taskbar-page-label"))
     end
 
-    nodes << taskbar_icon_item(
-      image_path: "task-bar/timeline.svg",
-      label: "Timeline",
-      link: timeline_path,
-      icon_class: taskbar_icon_class,
-      label_class: taskbar_label_class,
-      active: taskbar_link_active?(timeline_path)
-    )
+    nodes << content_tag(:div, id: "taskbar-pages", class: "taskbar-pages") do
+      safe_join(items.map do |item|
+        taskbar_icon_item(
+          image_path: item[:image_path], label: item[:label], link: item[:link],
+          icon_class: taskbar_icon_class, label_class: taskbar_label_class,
+          target: item[:target], active: item == current
+        )
+      end)
+    end
 
     nodes << taskbar_feed_item(
       icon_class: taskbar_icon_class,

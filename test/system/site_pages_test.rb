@@ -64,8 +64,8 @@ class SitePagesTest < ApplicationSystemTestCase
     assert_includes metrics["pageBackgroundImage"], "linear-gradient"
   end
 
-  test "top taskbar keeps usable icons on narrow displays" do
-    [ 320, 390, 430, 690, 720, 768, 1024 ].each do |width|
+  test "top taskbar keeps evenly spaced icons above the mobile breakpoint" do
+    [ 721, 768, 1024 ].each do |width|
       page.current_window.resize_to(width, 900)
       visit "/"
 
@@ -74,7 +74,7 @@ class SitePagesTest < ApplicationSystemTestCase
       metrics = page.evaluate_script(<<~JS)
         (() => {
           const taskbar = document.getElementById("top-taskbar");
-          const icon = taskbar.querySelector(".taskbar-icon");
+          const icon = taskbar.querySelector(".taskbar-link .taskbar-icon");
           const visibleLabels = Array.from(taskbar.querySelectorAll(".taskbar-label")).filter((label) => {
             return label.getClientRects().length > 0;
           });
@@ -133,7 +133,7 @@ class SitePagesTest < ApplicationSystemTestCase
     end
   end
 
-  test "enlarged navigation labels reflow without hiding controls or sticky contents" do
+  test "compact navigation keeps enlarged controls reachable and clears sticky contents" do
     page.current_window.resize_to(390, 1000)
     visit "/blog/java-strings"
     assert_selector "#toc[data-toc-enhanced]"
@@ -142,10 +142,12 @@ class SitePagesTest < ApplicationSystemTestCase
       page.evaluate_script(<<~JS)
         new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
           const taskbar = document.getElementById('top-taskbar').getBoundingClientRect();
-          const controls = [...document.querySelectorAll('#top-taskbar .taskbar-link, #top-taskbar .taskbar-button-container')];
+          const controls = [...document.querySelectorAll('#top-taskbar :is(.taskbar-page-toggle, .taskbar-link, .taskbar-button-container)')]
+            .filter(control => control.getClientRects().length);
           const bounds = controls.map(control => control.getBoundingClientRect());
           const labelsFit = controls.every(control => {
-            const label = control.querySelector('.taskbar-label');
+            const label = control.querySelector('.taskbar-label, .taskbar-page-label');
+            if (!label.getClientRects().length) return true;
             const labelBounds = label.getBoundingClientRect();
             const controlBounds = control.getBoundingClientRect();
             return label.scrollWidth <= label.clientWidth + 1 &&
@@ -153,6 +155,7 @@ class SitePagesTest < ApplicationSystemTestCase
           });
           resolve({
             height: taskbar.height,
+            controlCount: controls.length,
             measuredHeight: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-taskbar-height')),
             rows: new Set(bounds.map(rect => Math.round(rect.top))).size,
             labelsFit,
@@ -173,15 +176,20 @@ class SitePagesTest < ApplicationSystemTestCase
       enlarged = measure.call
       assert enlarged["labelsFit"], "navigation labels must remain complete at #{width}px with enlarged text"
       assert enlarged["controlsFit"], "navigation controls must remain reachable at #{width}px with enlarged text"
-      assert_operator enlarged["rows"], :>, 1
+      assert_equal 1, enlarged["rows"]
+      assert_equal 3, enlarged["controlCount"]
       assert_in_delta enlarged["height"], enlarged["measuredHeight"], 1
 
+      find(".taskbar-page-toggle").click
+      assert_selector "#taskbar-pages .taskbar-link", count: 5
+      assert measure.call["labelsFit"], "menu labels should fit at #{width}px with enlarged text"
       find(".taskbar-feed-toggle").click
+      assert_no_selector "#taskbar-pages .taskbar-link"
       assert_selector ".taskbar-feed-menu[open]"
-      assert page.evaluate_script(<<~JS), "the feed menu must fit below wrapped navigation and receive clicks"
+      assert page.evaluate_script(<<~JS), "the feed menu must fit below compact navigation and receive clicks"
         (() => {
           const dropdown = document.querySelector('.taskbar-feed-dropdown').getBoundingClientRect();
-          const taskbar = document.getElementById('top-taskbar').getBoundingClientRect();
+          const taskbar = document.querySelector('.top-taskbar-inner').getBoundingClientRect();
           return dropdown.top >= taskbar.bottom && dropdown.left >= 0 &&
             dropdown.right <= document.documentElement.clientWidth && dropdown.bottom <= innerHeight &&
             [...document.querySelectorAll('.taskbar-feed-option')].every(link => {
@@ -201,17 +209,16 @@ class SitePagesTest < ApplicationSystemTestCase
     page.current_window.resize_to(1440, 1000)
     wide = measure.call
     assert_equal 1, wide["rows"]
+    assert_equal 7, wide["controlCount"]
     assert_in_delta wide["height"], wide["measuredHeight"], 1
 
     page.current_window.resize_to(390, 1000)
-    wrapped = measure.call
-    assert_operator wrapped["height"], :>, wide["height"]
+    assert_equal 3, measure.call["controlCount"]
     page.execute_script("document.documentElement.style.removeProperty('font-size')")
     restored = measure.call
     assert_equal 1, restored["rows"]
     assert_in_delta normal["height"], restored["height"], 1
     assert_in_delta restored["height"], restored["measuredHeight"], 1
-    assert_operator restored["height"], :<, wrapped["height"]
   end
 
   test "feed controls render in the top taskbar dropdown" do
@@ -285,6 +292,9 @@ class SitePagesTest < ApplicationSystemTestCase
       assert_operator metrics["dropdownRight"], :>, metrics["menuRight"]
 
       page.current_window.resize_to(320, 900)
+      assert_no_selector ".taskbar-feed-menu[open]"
+      find(".taskbar-feed-toggle").click
+      assert_selector ".taskbar-feed-dropdown"
       mobile_metrics = page.evaluate_script(<<~JS)
         (() => {
           const dropdown = document.querySelector(".taskbar-feed-dropdown").getBoundingClientRect();

@@ -183,7 +183,8 @@ class ContentIndex
       description = event["summary"].presence || about_description(entry)
       title = event["title"].presence || entry["title"].presence || collection[:label]
       tag_source = event.key?("tags") ? entry.merge("tags" => event["tags"]) : entry
-      tags = about_tags(tag_source, collection) + [ entry["title"] ]
+      tags = about_tags(tag_source, collection)
+      tags << entry["title"] if entry.fetch("title_as_tag", true)
 
       content_item(
         id: "about-#{collection[:kind]}-#{event_id.parameterize}",

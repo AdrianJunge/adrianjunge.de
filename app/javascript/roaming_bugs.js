@@ -1,7 +1,58 @@
-import { bugSprite } from 'bug_sprite';
-
 const activities = ['look', 'sleep', 'chill', 'drink', 'eat', 'shower'];
 const shells = ['var(--bug-sky)', 'var(--bug-mint)', 'var(--bug-ice)', 'var(--bug-blue)'];
+const escapeReplies = [
+  'Hey! That one was mine!',
+  'Put it back. It pays my rent.',
+  'I was saving that for lunch!',
+  'Who let the bugs out?',
+  'That one knows too much.',
+  'Wow. Straight to production.',
+  'At least give it a name.',
+  'Please close the jar.',
+  'There goes my emotional support bug.',
+];
+const fixReplies = [
+  'Works on my machine. Want to borrow it?',
+  'The tests passed. I skipped the hard ones.',
+  'Git blame says it was me. I blame Git.',
+  'I approved it. Reading it costs extra.',
+  'Very patch. Much confidence.',
+  'Ship it. My shift ends in five minutes.'
+];
+const feedReplies = [
+  'Much protein. Bug free!',
+  'Wait, this is my bug bounty?',
+  'Tastes like spaghetti code.',
+  'I hope that wasn’t a feature.',
+  'Bug fixed. Evidence eaten.',
+  'Next time, hold the legs.',
+  'Five stars. Would debug again.',
+  'Can I get fries with the next one?',
+  'That one needed more ketchup.',
+  'Is this why you keep writing bugs?'
+];
+const splitReplies = [
+  ['Wow, 0 new bugs? Nobody touch anything!', 'Wait. That actually worked?', 'No new bugs. There goes lunch.'],
+  ['Just 1 new bug. We broke even.', 'Same bug. Fake moustache.', 'One new bug. Shift change!'],
+  ['Oh look, 2 new bugs. Twins!', 'Buy one bug, get one for free!'],
+  ['Aww, 3 new bugs. A whole litter!', 'Three new bugs. You’re outnumbered!'],
+  ['Got 4 new bugs. One per paw.', 'Four new bugs. They formed a band.'],
+  ['Great, 5 new bugs. There goes my weekend.', 'Five new bugs. Now hiring QA.'],
+  ['Nice, 6 new bugs. A six-pack!', 'Six new bugs. We need a bigger jar.'],
+  ['Lucky you, 7 new bugs!', 'Seven new bugs. One for each day.']
+];
+
+function repliesForFix(count) {
+  const result = `${count} new bug${count === 1 ? '' : 's'}`;
+  return [
+    ...splitReplies[count],
+    `You fixed one. I found ${result}.`,
+    `So, ${result}. As planned, right?`,
+    `Great, ${result}. Updating my résumé.`,
+    ...fixReplies
+  ];
+}
+
 const verdicts = [
   ['Closed as duplicate', 'Thanks for confirming we still haven’t fixed this.'],
   ['Third-party bug', 'The feature is ours. The bug is theirs.'],
@@ -84,13 +135,6 @@ function puff(x, y) {
   Promise.allSettled(animations.map(animation => animation.finished)).then(() => burst.remove());
 }
 
-function pose(bug, activity, duration) {
-  bug.remaining = duration;
-  if (bug.button.dataset.activity === activity) return;
-  bug.button.dataset.activity = activity;
-  bug.button.replaceChildren(bugSprite(activity));
-}
-
 function render({ button, x, y, facing }) {
   // Place the beetle in the viewport before applying its local split animation.
   button.style.translate = `${x - radius}px ${y - radius}px`;
@@ -109,11 +153,18 @@ function jump(bug, now) {
   if (t === 1) bug.jump = null;
 }
 
-export function createColony({ react, reducedMotion }) {
+export function createColony({ react, reducedMotion, bugSprite }) {
   const report = document.querySelector('.bug-report');
   const bugs = new Set();
   let pointer, frame, lastTime, caught;
   let nextShell = 0;
+
+  function pose(bug, activity, duration) {
+    bug.remaining = duration;
+    if (bug.button.dataset.activity === activity) return;
+    bug.button.dataset.activity = activity;
+    bug.button.replaceChildren(bugSprite(activity));
+  }
 
   function onCatch(bug) {
     const [title, reason] = bug.verdict;
@@ -133,11 +184,11 @@ export function createColony({ react, reducedMotion }) {
       const count = Math.floor(Math.random() * 8);
       if (!reducedMotion.matches) puff(x, y);
       release(x, y, { split: true, count });
-      react(`1 bug fixed ${count} new bug${count === 1 ? '' : 's'}`);
+      react(repliesForFix(count));
     } else if (report.returnValue === 'feed') {
       const snack = bugSprite('panic');
       snack.style.setProperty('--bug-shell', shell);
-      react('much protein bug free', { snack });
+      react(feedReplies, { snack });
     } else release(x, y, { shell, verdict });
     report.returnValue = '';
   });
@@ -244,6 +295,7 @@ export function createColony({ react, reducedMotion }) {
   }
 
   function release(x, y, { split = false, count = 1, peek = false, shell, verdict, source } = {}) {
+    if (source) react(escapeReplies, { onlyIfIdle: true });
     // Stationary beetles would otherwise stack up directly below the emoji.
     if (source && reducedMotion.matches && bugs.size) ({ x, y } = openSpot(false));
     const spread = split && count > 1 ? Math.min(40 + (count - 2) * 8, innerWidth / 2 - radius, innerHeight / 2 - radius) : 0;

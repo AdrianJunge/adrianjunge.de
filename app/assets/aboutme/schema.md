@@ -70,7 +70,8 @@ the collection type and parent title still identify the event. For example,
 `"tags": ["Audit Competition"]` classifies one audit without copying the parent
 platform's bug-bounty tags. An empty array deliberately removes inherited tags.
 Parent tags stay unchanged on `/about`; use an explicit `url` for platform links
-that should not filter the timeline.
+that should not filter the timeline. Set `"title_as_tag": false` on a talk or
+achievement to keep its title searchable without adding it to the tag list.
 
 Talk events can set `slides_url` to link the deck from that event's `/timeline`
 card. Use the deck presented at that event; events without a deck omit the

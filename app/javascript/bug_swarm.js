@@ -161,7 +161,7 @@ export function releaseSwarm(pointer, react) {
     chase.abort();
     dialog.replaceChildren();
     dialog.setAttribute('aria-label', 'Bug swarm. Reload the page to restore it.');
-    react('pls reload before Adrian notices', { overlay: dialog });
+    react('Please reload before Adrian notices!', { overlay: dialog });
     dialog.focus({ preventScroll: true });
   }
 

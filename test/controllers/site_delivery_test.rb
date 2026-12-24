@@ -22,6 +22,16 @@ class SiteDeliveryTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "open tabs can request the current import map without a cached response" do
+    get root_path
+    imports = JSON.parse(css_select('script[type="importmap"]').first.text)
+
+    get "/importmap.json"
+    assert_response :success
+    assert_includes response.headers.fetch("Cache-Control"), "no-store"
+    assert_equal imports, response.parsed_body
+  end
+
   test "repeat visits can be answered from the browser cache" do
     get about_path
     etag = response.headers.fetch("ETag")

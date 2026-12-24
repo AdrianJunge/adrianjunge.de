@@ -109,10 +109,10 @@ class ArticlePagesTest < ApplicationSystemTestCase
         assert_operator metrics["meterBottom"], :<=, metrics["bottom"]
         assert_equal "auto", metrics["scrollableLinks"]
         assert_equal true, metrics["summaryHit"], "the TOC summary must remain directly clickable"
+        assert_operator metrics["meterTop"], :>=, metrics["linksBottom"]
         if width <= 1400
-          assert_operator metrics["meterBottom"], :<=, metrics["linksTop"]
-        else
-          assert_operator metrics["meterTop"], :>=, metrics["linksBottom"]
+          assert_operator metrics["bottom"], :>=, metrics["viewportHeight"] - 24
+          assert_operator metrics["linksTop"], :>=, metrics["taskbarBottom"]
         end
         assert_operator metrics["percent"], :>, 0
         assert_operator metrics["percent"], :<=, 100
@@ -135,7 +135,7 @@ class ArticlePagesTest < ApplicationSystemTestCase
     assert_selector ".article-toc-compact[open]"
     assert_selector ".article-toc-compact > summary > [data-article-progress]"
     assert_equal true, page.evaluate_script("document.activeElement.matches('.markdown-content :is(h1,h2,h3,h4,h5,h6)')")
-    assert_compact_anchor_clears_contents
+    assert_compact_anchor_below_taskbar
   end
 
   test "small screens hide Back navigation on every page type" do
@@ -180,14 +180,20 @@ class ArticlePagesTest < ApplicationSystemTestCase
     page.current_window.resize_to(390, 900)
     visit "/blog/java-strings"
     assert_no_selector ".article-toc-compact[open]"
-    before = page.evaluate_script("document.querySelector('.writeup-container').getBoundingClientRect().top")
+    # Enabling scripting also switches the header to its compact layout.
+    # Measure the article's position relative to that header in both states.
+    article_gap = <<~JS
+      document.querySelector('.writeup-container').getBoundingClientRect().top -
+        document.getElementById('top-taskbar').getBoundingClientRect().bottom
+    JS
+    before = page.evaluate_script(article_gap)
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
     # Run the unchanged initializer after resuming scripts, independently of
     # browser behavior for module loads attempted while scripts were disabled.
     page.execute_script(File.read(Rails.root.join("app/javascript/blog.js")))
     assert_selector "#toc[data-toc-enhanced]"
     assert_no_selector ".article-toc-compact[open]"
-    after = page.evaluate_script("document.querySelector('.writeup-container').getBoundingClientRect().top")
+    after = page.evaluate_script(article_gap)
     assert_in_delta before, after, 1, "initial enhancement must not collapse server-rendered space above the article"
   ensure
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
@@ -1038,12 +1044,12 @@ class ArticlePagesTest < ApplicationSystemTestCase
     JS
   end
 
-  def assert_compact_anchor_clears_contents
+  def assert_compact_anchor_below_taskbar
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
     gap = nil
     loop do
       gap = page.evaluate_script(<<~JS)
-        document.activeElement.getBoundingClientRect().top - document.getElementById('toc').getBoundingClientRect().bottom
+        document.activeElement.getBoundingClientRect().top - document.getElementById('top-taskbar').getBoundingClientRect().bottom
       JS
       break if gap.between?(8, 32) || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
       sleep 0.05

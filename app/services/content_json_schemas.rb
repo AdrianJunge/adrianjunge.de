@@ -72,6 +72,7 @@ class ContentJsonSchemas
     "properties" => {
       "id" => STRING,
       "title" => STRING,
+      "title_as_tag" => { "type" => "boolean" },
       "subtitle" => STRING,
       "icon" => STRING,
       "url" => STRING,

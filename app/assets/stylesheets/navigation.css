@@ -166,6 +166,14 @@
     max-width: 72rem;
 }
 
+.taskbar-page-toggle {
+    display: none;
+}
+
+.taskbar-pages {
+    display: contents;
+}
+
 .top-taskbar .taskbar-item {
     flex: 0 0 auto;
     width: auto;
@@ -394,22 +402,153 @@
     }
 }
 
-@media (max-width: 420px) {
-    .top-taskbar .taskbar-link,
+/* Keep the full set of links available when scripting is disabled. */
+@media (max-width: 720px) and (scripting: enabled) {
+    /* Let the body gradient flow uninterrupted behind the floating bar. */
+    .site-background :is(.landing-page, .aboutme-page, .content-page) {
+        background-image: none;
+    }
+
+    .top-taskbar {
+        min-height: 0;
+        padding: 7px 12px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        pointer-events: none;
+    }
+
+    .top-taskbar-inner {
+        position: relative;
+        pointer-events: auto;
+        width: min(100%, 15.5rem);
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 3px;
+        padding: 4px;
+        border-radius: var(--radius-ui);
+        border: 1px solid var(--button-border);
+        background: rgba(7, 31, 52, .95);
+        box-shadow: var(--button-shadow);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
+
+    .taskbar-page-toggle {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        gap: 8px;
+        padding: 4px 14px 4px 10px;
+        border-radius: var(--radius-ui-control);
+        color: #f0f9ff;
+        background: #18476a;
+        font-size: .94rem;
+        font-weight: 750;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+
+    .taskbar-page-toggle::after {
+        content: "";
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin: -4px 2px 0 auto;
+        border-right: 2px solid #a6e3ff;
+        border-bottom: 2px solid #a6e3ff;
+        transform: rotate(45deg);
+    }
+
+    .taskbar-page-toggle[aria-expanded="true"]::after {
+        margin-top: 4px;
+        transform: rotate(225deg);
+    }
+
+    .taskbar-page-toggle:is(:hover, [aria-expanded="true"]) {
+        background: #205a80;
+    }
+
+    .taskbar-page-toggle:focus-visible {
+        outline: 2px solid #7dd3fc;
+        outline-offset: 2px;
+    }
+
     .top-taskbar .taskbar-button-container {
-        /* Leave room for engines that round fractional control widths upward. */
-        width: min(80px, clamp(2.5rem, calc((100cqw - 0.5px) / 7), 3rem));
-        min-height: 52px;
-        padding: 0.32rem 0;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
     }
 
     .top-taskbar .taskbar-icon {
-        width: clamp(24px, 1.65rem, 28px);
-        height: clamp(24px, 1.65rem, 28px);
+        flex: none;
+        width: 24px;
+        height: 24px;
     }
 
-    .top-taskbar .taskbar-label {
-        font-size: 0.625rem;
+    .top-taskbar .taskbar-button-container .taskbar-label,
+    .taskbar-page-toggle[aria-expanded="false"] + .taskbar-pages {
+        display: none;
+    }
+
+    .top-taskbar .taskbar-pages,
+    .top-taskbar .taskbar-feed-dropdown {
+        position: absolute;
+        inset: calc(100% + 6px) 0 auto;
+        z-index: 1010;
+        display: grid;
+        gap: 3px;
+        width: auto;
+        max-height: calc(100dvh - var(--top-taskbar-height) - 12px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 6px;
+        border: 1px solid var(--button-border);
+        border-radius: var(--radius-ui);
+        background: #071f34;
+        box-shadow: 0 .75rem 1.5rem rgba(2, 12, 24, .34);
+    }
+
+    .top-taskbar .taskbar-link,
+    .top-taskbar .taskbar-feed-option {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 12px;
+        border-radius: var(--radius-ui-control);
+    }
+
+    .top-taskbar .taskbar-link .taskbar-label,
+    .top-taskbar .taskbar-feed-option {
+        font-size: .94rem;
+        font-weight: 700;
+    }
+
+    .top-taskbar .taskbar-link.is-active::before {
+        display: block;
+        position: static;
+        order: 1;
+        width: 8px;
+        height: 14px;
+        margin: -4px 4px 0 auto;
+        border: solid #7dd3fc;
+        border-width: 0 2px 2px 0;
+        border-radius: 0;
+        background: none;
+        transform: rotate(45deg);
+    }
+
+    @container (max-width: 17rem) {
+        .taskbar-page-toggle .taskbar-icon {
+            display: none;
+        }
     }
 }
 

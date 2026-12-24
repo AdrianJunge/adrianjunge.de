@@ -5,6 +5,26 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../app/javascript/blog.js', import.meta.url), 'utf8');
 
+test('reading progress weights words and stays still between text blocks', () => {
+  const measure = vm.runInNewContext(`${source}\nmeasureArticleWords`, {
+    document: { readyState: 'loading', addEventListener() {} }
+  });
+  const block = (top, innerText) => ({
+    innerText,
+    querySelector: () => null,
+    getBoundingClientRect: () => ({ top, bottom: top + 100, height: 100 })
+  });
+  const fractionAt = measure({
+    getBoundingClientRect: () => ({ top: 350 }),
+    children: [block(350, 'Two words'), block(450, ''), block(650, 'Six more words of equal height.')]
+  });
+  assert.equal(fractionAt(-50), 0);
+  assert.equal(fractionAt(100), 2 / 8);
+  assert.equal(fractionAt(250), 2 / 8);
+  assert.equal(fractionAt(350), 5 / 8);
+  assert.equal(fractionAt(400), 1);
+});
+
 test('article layout observation resumes after every cached history restoration', () => {
   const listeners = new Map();
   const observers = [];

@@ -6,7 +6,7 @@ const welcome = homeCloud?.querySelector('span').textContent;
 const banner = document.querySelector('.cookie-banner');
 const search = document.querySelector('[data-site-search-dialog]');
 const emoji = document.querySelector('[data-release-bug]');
-let cameo, reactionTimer, visitors;
+let cameo, reactionTimer, visitors, lastQuip;
 
 function setThought(cloud, message) {
   cloud.querySelector('span').textContent = message;
@@ -15,16 +15,24 @@ function setThought(cloud, message) {
 
 // Keep the reply through the fade, even if hovering interrupts it.
 function restoreWelcome() {
-  if (reducedMotion.matches || portrait.classList.contains('napping') ||
-      getComputedStyle(homeCloud).visibility === 'hidden') setThought(homeCloud, welcome);
+  if (portrait.classList.contains('napping') || getComputedStyle(homeCloud).visibility === 'hidden') {
+    setThought(homeCloud, welcome);
+  }
 }
 
 homeCloud?.addEventListener('transitionend', event => {
   if (event.target === homeCloud && event.propertyName === 'visibility') restoreWelcome();
 });
+// Reduced motion has no transitionend when the pointer or focus leaves.
+for (const event of ['pointerleave', 'focusout']) {
+  portrait?.addEventListener(event, () => {
+    if (reducedMotion.matches) requestAnimationFrame(restoreWelcome);
+  });
+}
 
 function resetDoge() {
   clearTimeout(reactionTimer);
+  reactionTimer = undefined;
   cameo?.remove();
   cameo = undefined;
   if (portrait) {
@@ -44,8 +52,15 @@ function finishReaction() {
   };
 }
 
-function react(message, { snack, overlay } = {}) {
+function react(message, { snack, overlay, onlyIfIdle } = {}) {
   if (document.hidden || (!overlay && document.querySelector('dialog[open]'))) return;
+  // The portrait can still be fading or held open by hover after its timer expires.
+  if (onlyIfIdle && (reactionTimer !== undefined || (homeCloud && getComputedStyle(homeCloud).visibility !== 'hidden'))) return;
+  if (Array.isArray(message)) {
+    const choices = message.filter(line => line !== lastQuip);
+    lastQuip = choices[Math.floor(Math.random() * choices.length)];
+    message = lastQuip;
+  }
   resetDoge();
   const bounds = portrait?.getBoundingClientRect();
   const atHome = !overlay && bounds && bounds.bottom <= innerHeight &&
@@ -86,16 +101,16 @@ document.querySelectorAll('[data-cookie]').forEach(button => {
   });
 });
 banner.addEventListener('close', () => {
-  if (banner.returnValue === 'accept') react('much crunch zero cookies', { snack: banner.querySelector('svg').cloneNode(true) });
-  if (banner.returnValue === 'decline') react('wow such willpower');
+  if (banner.returnValue === 'accept') react('Much crunch. Zero cookies.', { snack: banner.querySelector('svg').cloneNode(true) });
+  if (banner.returnValue === 'decline') react('Wow. Such willpower!');
   banner.returnValue = '';
 });
 
-document.addEventListener('code:copied', () => react('much hacker very paste'));
+document.addEventListener('code:copied', () => react('Much hacker. Very paste.'));
 document.getElementById('cves')?.addEventListener('toggle', event => {
-  if (event.target.open) react('such CVE very vulnerable');
+  if (event.target.open) react('Such CVE. Very vulnerable.');
 });
-if (document.querySelector('.error-page')) react('wow much lost');
+if (document.querySelector('.error-page')) react('Wow. Much lost.');
 
 let clicks = [];
 document.addEventListener('click', event => {
@@ -104,21 +119,34 @@ document.addEventListener('click', event => {
   clicks.push(event.timeStamp);
   if (clicks.length >= 5) {
     clicks = [];
-    react('pls no bruteforce');
+    react('Please, no brute force!');
   }
 });
 
 if (portrait) {
+  const wakeReplies = [
+    'Oh I was just debugging with my eyes shut.',
+    'My nap timed out. Rude.',
+    'Who deployed while I was asleep?!',
+    'I dreamed the tests finally passed.',
+    'Five more minutes. I’m still booting up.',
+    'Was I barking in my sleep again?',
+    'Such awake. Much regret.',
+    'You woke me up for a typo?'
+  ];
   let napTimer;
   const wake = () => {
     clearTimeout(napTimer);
-    if (portrait.classList.contains('napping')) resetDoge();
-    portrait.classList.remove('napping');
+    if (portrait.classList.contains('napping')) {
+      if (document.hidden) resetDoge();
+      else react(wakeReplies);
+      portrait.classList.remove('napping');
+    }
     if (document.hidden) return;
     napTimer = setTimeout(() => {
       if (document.querySelector('dialog[open]')) return;
       portrait.classList.add('napping');
-      setThought(homeCloud, 'zzZ');
+      setThought(homeCloud, 'Zzz…');
     }, 60000);
   };
   for (const event of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'visibilitychange']) {
@@ -127,19 +155,49 @@ if (portrait) {
   wake();
 }
 
-async function bugs() {
-  const { createColony } = await import('roaming_bugs');
-  visitors ||= createColony({ react, reducedMotion });
-  return visitors;
+let colonyLoad;
+let moduleRetry = 0;
+
+async function currentImports() {
+  const response = await fetch('/importmap.json', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not refresh the import map');
+  return (await response.json()).imports;
+}
+
+function loadBugModules() {
+  let refresh;
+  async function load(name) {
+    try {
+      return await import(name);
+    } catch {
+      // The tab may have outlived its asset URLs. Even if the URL is unchanged,
+      // use a fresh one because browsers can remember a failed module fetch.
+      refresh ??= currentImports();
+      const imports = await refresh;
+      return import(`${imports[name]}?retry=${++moduleRetry}`);
+    }
+  }
+  return Promise.all([load('roaming_bugs'), load('bug_sprite')]);
+}
+
+function bugs() {
+  // Share one load across rapid clicks, but let each click release its own bug.
+  return colonyLoad ??= loadBugModules().then(([{ createColony }, { bugSprite }]) => {
+    visitors = createColony({ react, reducedMotion, bugSprite });
+    return visitors;
+  }, () => {
+    colonyLoad = undefined;
+    return null;
+  });
 }
 
 if (emoji) {
   emoji.hidden = false;
   emoji.addEventListener('click', async () => {
     const game = await bugs();
+    if (!game) return react('The bugs got away. Try again!', { onlyIfIdle: true });
     const { left, top, width, height } = emoji.getBoundingClientRect();
     game.release(left + width / 2, top + height / 2, { source: emoji.parentElement });
-    react('hey! that one was mine');
   });
 }
 
@@ -154,7 +212,7 @@ function scheduleVisitor(delay) {
   visitTimer = setTimeout(async () => {
     const colony = await bugs();
     if (paused || document.hidden) return;
-    if (!document.querySelector('dialog[open]')) colony.visit();
+    if (!document.querySelector('dialog[open]')) colony?.visit();
     scheduleVisitor(12000 + Math.random() * 6000);
   }, delay);
 }

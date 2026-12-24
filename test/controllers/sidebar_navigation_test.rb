@@ -52,11 +52,12 @@ class SidebarNavigationTest < ActionDispatch::IntegrationTest
   end
 
   test "top taskbar marks the current main section" do
-    MAIN_NAV_LINKS.each_value do |href|
+    MAIN_NAV_LINKS.each do |label, href|
       get href
 
       assert_response :success
-      assert_select "#top-taskbar .taskbar-link.is-active[aria-current=page][href=?]", href, 1
+      assert_select "#top-taskbar button.taskbar-page-toggle[aria-controls=taskbar-pages][aria-expanded=false]", text: label
+      assert_select "#taskbar-pages .taskbar-link.is-active[aria-current=page][href=?]", href, 1
     end
   end
 end

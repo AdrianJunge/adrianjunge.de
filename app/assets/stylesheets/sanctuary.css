@@ -84,25 +84,25 @@
     width: 100%;
 }
 
-/* Fit between the portrait and the taskbar or the stacked primary links. */
+/* Leave room for the bubble above the card without changing its padding. */
 @media (max-width: 900px), (max-height: 820px) {
+    .landing-page .landing-profile-panel {
+        margin-top: 1.4rem;
+    }
     .landing-doge .doge-thought {
-        bottom: calc(100% - .25rem);
         min-block-size: 3rem;
         padding: .4rem 1.3rem;
         font-size: .85rem;
     }
     .landing-doge .doge-thought::before {
-        top: 96%;
-        right: 20%;
+        top: 100%;
     }
     .landing-doge .doge-thought::after {
-        top: calc(100% + .4rem);
-        right: 25%;
+        top: calc(100% + .7rem);
     }
 }
 
-.landing-doge:is(:hover, :has(:focus-visible), .reacting) .doge-thought:enabled {
+.landing-doge:is(:hover, :focus-within, .reacting, .napping) .doge-thought:enabled {
     visibility: visible;
     opacity: 1;
     transition-property: opacity;
