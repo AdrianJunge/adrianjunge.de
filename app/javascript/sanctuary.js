@@ -2,11 +2,68 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = document.querySelector('.landing-doge');
 const homeCloud = portrait?.querySelector('.doge-thought');
-const welcome = homeCloud?.querySelector('span').textContent;
 const banner = document.querySelector('.cookie-banner');
 const search = document.querySelector('[data-site-search-dialog]');
 const emoji = document.querySelector('[data-release-bug]');
-let cameo, reactionTimer, visitors, lastQuip;
+let cameo, reactionTimer, visitors, lastQuip, welcome;
+
+const greetings = [
+  homeCloud?.querySelector('span').textContent,
+  'Where’s my cookie?',
+  'I accept all cookies!',
+  'I take bribes in cookies.',
+  'Did someone say cookies?'
+];
+const cookieReplies = [
+  'Much crunch. Zero cookies.',
+  'Cookie deleted. No backups.',
+  'Could you accept again?',
+  'I ate the terms and conditions.',
+  'I saved you half. Then I ate it.'
+];
+const declinedReplies = [
+  'Wow. Such willpower!',
+  'I thought we were friends!',
+  'Who put you in charge of my diet?',
+  'Just one crumb? Final offer.',
+  'Is there a manager I can bark at?'
+];
+const copyReplies = [
+  'Much hacker. Very paste.',
+  'Did you read it first?',
+  'I hope you copied the imports.',
+  'Looks like your code now.',
+  'I’ll let you explain it in review.'
+];
+const cveReplies = [
+  'Such CVE. Very vulnerable.',
+  'Please tell me you’ve updated.',
+  'I name my bugs. Adrian numbers his.',
+  'One of these cost me a nap.'
+];
+const errorReplies = [
+  'Wow. Much lost.',
+  'Even I can’t fetch that.',
+  'I swear it was here yesterday.',
+  'If Adrian asks, you clicked it.'
+];
+const clickReplies = [
+  'Please, no brute force!',
+  'Good news. Your mouse works.',
+  'Do I look like a doorbell?',
+  'So many clicks and still no treats.',
+  'Easy there. The mouse has a family.'
+];
+const retryReplies = [
+  'The bugs got away. Try again!',
+  'I dropped the jar. Try again!',
+  'The bugs called in sick. Try again!'
+];
+
+function pick(lines, previous) {
+  const choices = lines.filter(line => line !== previous);
+  return choices[Math.floor(Math.random() * choices.length)];
+}
 
 function setThought(cloud, message) {
   cloud.querySelector('span').textContent = message;
@@ -16,6 +73,7 @@ function setThought(cloud, message) {
 // Keep the reply through the fade, even if hovering interrupts it.
 function restoreWelcome() {
   if (portrait.classList.contains('napping') || getComputedStyle(homeCloud).visibility === 'hidden') {
+    welcome = pick(greetings, welcome);
     setThought(homeCloud, welcome);
   }
 }
@@ -52,15 +110,12 @@ function finishReaction() {
   };
 }
 
-function react(message, { snack, overlay, onlyIfIdle } = {}) {
+function react(replies, { snack, overlay, onlyIfIdle } = {}) {
   if (document.hidden || (!overlay && document.querySelector('dialog[open]'))) return;
   // The portrait can still be fading or held open by hover after its timer expires.
   if (onlyIfIdle && (reactionTimer !== undefined || (homeCloud && getComputedStyle(homeCloud).visibility !== 'hidden'))) return;
-  if (Array.isArray(message)) {
-    const choices = message.filter(line => line !== lastQuip);
-    lastQuip = choices[Math.floor(Math.random() * choices.length)];
-    message = lastQuip;
-  }
+  const message = pick(replies, lastQuip);
+  lastQuip = message;
   resetDoge();
   const bounds = portrait?.getBoundingClientRect();
   const atHome = !overlay && bounds && bounds.bottom <= innerHeight &&
@@ -101,16 +156,16 @@ document.querySelectorAll('[data-cookie]').forEach(button => {
   });
 });
 banner.addEventListener('close', () => {
-  if (banner.returnValue === 'accept') react('Much crunch. Zero cookies.', { snack: banner.querySelector('svg').cloneNode(true) });
-  if (banner.returnValue === 'decline') react('Wow. Such willpower!');
+  if (banner.returnValue === 'accept') react(cookieReplies, { snack: banner.querySelector('svg').cloneNode(true) });
+  if (banner.returnValue === 'decline') react(declinedReplies);
   banner.returnValue = '';
 });
 
-document.addEventListener('code:copied', () => react('Much hacker. Very paste.'));
+document.addEventListener('code:copied', () => react(copyReplies));
 document.getElementById('cves')?.addEventListener('toggle', event => {
-  if (event.target.open) react('Such CVE. Very vulnerable.');
+  if (event.target.open) react(cveReplies);
 });
-if (document.querySelector('.error-page')) react('Wow. Much lost.');
+if (document.querySelector('.error-page')) react(errorReplies);
 
 let clicks = [];
 document.addEventListener('click', event => {
@@ -119,11 +174,19 @@ document.addEventListener('click', event => {
   clicks.push(event.timeStamp);
   if (clicks.length >= 5) {
     clicks = [];
-    react('Please, no brute force!');
+    react(clickReplies);
   }
 });
 
 if (portrait) {
+  restoreWelcome();
+  const dreams = [
+    'Zzz…',
+    'Zzz… One more cookie…',
+    'Zzz… The tests passed…',
+    'Zzz… I caught it…',
+    'Zzz… Deploy tomorrow…'
+  ];
   const wakeReplies = [
     'Oh I was just debugging with my eyes shut.',
     'My nap timed out. Rude.',
@@ -134,7 +197,7 @@ if (portrait) {
     'Such awake. Much regret.',
     'You woke me up for a typo?'
   ];
-  let napTimer;
+  let napTimer, lastDream;
   const wake = () => {
     clearTimeout(napTimer);
     if (portrait.classList.contains('napping')) {
@@ -146,7 +209,8 @@ if (portrait) {
     napTimer = setTimeout(() => {
       if (document.querySelector('dialog[open]')) return;
       portrait.classList.add('napping');
-      setThought(homeCloud, 'Zzz…');
+      lastDream = pick(dreams, lastDream);
+      setThought(homeCloud, lastDream);
     }, 60000);
   };
   for (const event of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'visibilitychange']) {
@@ -195,7 +259,7 @@ if (emoji) {
   emoji.hidden = false;
   emoji.addEventListener('click', async () => {
     const game = await bugs();
-    if (!game) return react('The bugs got away. Try again!', { onlyIfIdle: true });
+    if (!game) return react(retryReplies, { onlyIfIdle: true });
     const { left, top, width, height } = emoji.getBoundingClientRect();
     game.release(left + width / 2, top + height / 2, { source: emoji.parentElement });
   });

@@ -1,5 +1,13 @@
 import { bugSprite } from 'bug_sprite';
 
+const reloadReplies = [
+  'Please reload before Adrian notices!',
+  'Quick, reload! I’ll hide the crumbs.',
+  'Hit reload. I’ll mark it as fixed.',
+  'Reload the page. We were never here.',
+  'I’ll blame the bugs. You hit reload.'
+];
+
 // Measure once, before the attack. A card and its children should fall as one piece.
 function visiblePieces(limit) {
   const pieces = [];
@@ -161,7 +169,7 @@ export function releaseSwarm(pointer, react) {
     chase.abort();
     dialog.replaceChildren();
     dialog.setAttribute('aria-label', 'Bug swarm. Reload the page to restore it.');
-    react('Please reload before Adrian notices!', { overlay: dialog });
+    react(reloadReplies, { overlay: dialog });
     dialog.focus({ preventScroll: true });
   }
 

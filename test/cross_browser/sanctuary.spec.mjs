@@ -117,7 +117,8 @@ test('emoji clicks respect a bubble held open by hover after its timer expires',
   await expect(thought).toHaveText(first);
   await page.mouse.move(0, 0);
   await expect(thought).toBeHidden();
-  await expect(thought).toHaveText('Such bugs. Much hungry!');
+  await expect(thought).not.toHaveText(first);
+  await expect(thought.locator('.doge-cookie')).not.toHaveAttribute('hidden');
 });
 
 test('a fix always gets a fresh reply, even after another identical split', async ({ page }) => {
@@ -228,17 +229,32 @@ test('dismissing a report frees the beetle and fixing it splits it in place', as
   expect(Math.max(...offsets)).toBeLessThan(2);
 });
 
-test('Doge appears after copying code and leaves the article again', async ({ page }) => {
+test('Doge varies his replies to repeated copies and leaves the article again', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
+    Math.random = () => 0;
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });
   });
   await page.goto('/blog/java-strings');
   const cameo = page.locator('.doge-cameo');
   await expect(cameo).toHaveCount(0);
-  await page.locator('.copy-btn').first().click();
-  await expect(cameo).toContainText('Much hacker');
+  for (const reply of ['Much hacker. Very paste.', 'Did you read it first?']) {
+    await page.locator('.copy-btn').first().click();
+    await expect(cameo).toHaveText(reply);
+  }
   await expect(cameo).toHaveCount(0);
+});
+
+test('Doge reacts to CVEs, repeated clicks and missing pages', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 1 - Number.EPSILON; });
+  const thought = page.locator('.doge-cameo .doge-thought');
+  await page.goto('/about');
+  await page.locator('#cves > summary').click();
+  await expect(thought).toHaveText('One of these cost me a nap.');
+  await page.locator('h1').first().click({ clickCount: 5 });
+  await expect(thought).toHaveText('Easy there. The mouse has a family.');
+  await page.goto('/definitely-missing');
+  await expect(thought).toHaveText('If Adrian asks, you clicked it.');
 });
 
 test('Doge’s thought floats above the portrait without moving the card or its links', async ({ page }) => {
@@ -251,14 +267,19 @@ test('Doge’s thought floats above the portrait without moving the card or its 
   const before = await layout();
   await portrait.hover();
   await expect(thought).toBeVisible();
+  const greeting = await thought.innerText();
+  expect(greeting).toMatch(/^[A-Z].*[.!?]$/);
   expect(await layout()).toEqual(before);
   await thought.hover();
   await expect(thought).toBeVisible();
+  await expect(thought).toHaveText(greeting);
   await page.mouse.move(0, 0);
   await expect(thought).toBeHidden();
+  await expect(thought).not.toHaveText(greeting);
   await portrait.focus();
   await page.keyboard.press('Tab');
   await expect(thought).toBeFocused();
+  await expect(thought.locator('.doge-cookie')).toBeVisible();
 });
 
 for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -267,14 +288,17 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.clock.install();
     await page.goto('/');
     const thought = page.locator('.landing-doge .doge-thought');
+    const text = thought.locator('span');
     await expect(thought).toBeHidden();
     await page.clock.fastForward(60000);
-    await expect(thought).toHaveText('Zzz…');
+    await expect(text).toHaveText(/^Zzz…/);
+    const dream = await text.innerText();
     await expect(thought).toBeVisible();
     await expect(thought).toHaveCSS('opacity', '1');
     await expect(thought.locator('.doge-cookie')).toBeHidden();
     await page.clock.fastForward(10000);
     await expect(thought).toBeVisible();
+    await expect(thought).toHaveText(dream);
 
     await page.mouse.move(10, 10);
     await expect(thought).toBeVisible();
@@ -288,15 +312,16 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     await expect(thought).toBeHidden();
 
     await page.clock.fastForward(60000);
-    await expect(thought).toHaveText('Zzz…');
+    await expect(text).toHaveText(/^Zzz…/);
+    await expect(thought).not.toHaveText(dream);
     await page.keyboard.press('Shift');
     await expect(thought).toBeVisible();
-    await expect(thought).not.toHaveText('Zzz…');
+    await expect(text).not.toHaveText(/^Zzz…/);
     await expect(thought).not.toHaveText(reply);
     await page.clock.fastForward(3000);
     await expect(thought).toBeHidden();
     await page.locator('.landing-profile-image').hover();
-    await expect(thought).toHaveText('Such bugs. Much hungry!');
+    await expect(text).toHaveText(/^[A-Z].*[.!?]$/);
     await expect(thought.locator('.doge-cookie')).toBeVisible();
   });
 }
@@ -314,9 +339,10 @@ test('accepting crumbs feeds the homepage portrait without setting cookies', asy
   const viewport = page.viewportSize();
   expect(Math.abs(dialog.x + dialog.width / 2 - viewport.width / 2)).toBeLessThan(1);
   expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThan(1);
+  await page.evaluate(() => { Math.random = () => 1 - Number.EPSILON; });
   await page.getByText('Accept crumbs').click();
   await expect(page.locator('.landing-doge .doge-snack .doge-cookie')).toBeAttached();
-  await expect(thought).toContainText('Much crunch');
+  await expect(thought).toHaveText('I saved you half. Then I ate it.');
   await expect(thought).toBeVisible();
   await expect(thought).toHaveCSS('opacity', '1');
   await expect(thought.locator('.doge-cookie')).toBeHidden();
@@ -330,13 +356,14 @@ test('rejecting the cookie shows a temporary reply away from the portrait', asyn
   const thought = page.locator('.landing-doge .doge-thought');
   await page.locator('.landing-profile-image').hover();
   await thought.click();
+  await page.evaluate(() => { Math.random = () => 0; });
   await page.getByText('Reject dietary advice').click();
-  await expect(thought).toContainText('Wow. Such willpower!');
+  await expect(thought).toHaveText('Wow. Such willpower!');
   await expect(thought).toBeVisible();
   await expect(thought.locator('.doge-cookie')).toBeHidden();
   await expect(thought).toBeHidden();
   await page.locator('.landing-profile-image').hover();
-  await expect(thought).toContainText('Such bugs. Much hungry!');
+  await expect(thought).not.toHaveText('Wow. Such willpower!');
   await expect(thought).toBeVisible();
   await expect(thought.locator('.doge-cookie')).toBeVisible();
 });
@@ -364,7 +391,7 @@ for (const escape of [false, true]) {
     await expect(swarm.locator('.swarm-arena')).toBeVisible();
     await expect(swarm.locator('button')).toHaveCount(0);
     if (escape) await page.keyboard.press('Escape');
-    await expect(swarm.locator('.doge-thought')).toContainText('Please reload before Adrian notices!');
+    await expect(swarm.locator('.doge-thought')).toContainText(/reload/i);
     await expect(swarm).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(swarm.locator('.doge-cameo')).toHaveCount(0);
     await expect(page.locator('.landing-hero-copy h1')).toBeHidden();
