@@ -1,5 +1,6 @@
 <% about_sections = about_profile_sections %>
 <% content_for :head do %>
+  <%= javascript_include_tag "aboutme", type: "module" %>
   <% about_description = @about_info.fetch("description") %>
   <% about_seo_items = about_sections.map { |section| { title: section[:title], link: about_path(anchor: section[:id]) } } %>
   <%= seo_meta_tags(

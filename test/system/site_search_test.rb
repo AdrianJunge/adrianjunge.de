@@ -449,6 +449,9 @@ class SiteSearchSystemTest < ApplicationSystemTestCase
   end
 
   def assert_search_results(count)
+    # The first keystroke can arrive while the index is still loading. Wait for
+    # the current query to finish within the search client's fetch timeout.
+    assert_selector "[data-site-search-dialog][aria-busy='false']", wait: 10
     if count.nil?
       assert_selector "[data-site-search-status]", text: /\A\z/, visible: :all
     elsif count.zero?
@@ -456,7 +459,6 @@ class SiteSearchSystemTest < ApplicationSystemTestCase
     else
       assert_selector "[data-site-search-status]", text: "#{count} #{count == 1 ? 'result' : 'results'}", exact_text: true
     end
-    assert_selector "[data-site-search-dialog][aria-busy='false']", visible: :all
     assert_selector ".site-search-results li", count: count || 0, visible: :all
   end
 

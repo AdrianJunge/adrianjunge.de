@@ -18,5 +18,11 @@
     "lighthouse": "13.9.1",
     "mathjax": "4.1.3",
     "svgo": "4.1.0"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
   }
 }

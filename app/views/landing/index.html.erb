@@ -1,4 +1,5 @@
 <% content_for :head do %>
+  <%= javascript_include_tag "landing", type: "module" %>
   <% landing_description = SeoHelper::DEFAULT_DESCRIPTION %>
   <% landing_latest_items = Array(@most_recent_posts).map { |post| { title: post[:title], link: post[:link] } } %>
   <%= seo_meta_tags(
