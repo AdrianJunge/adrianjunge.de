@@ -406,7 +406,10 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
     const nearby = pointer && distance(pointer, bug) < dodgeDistance;
     if (bug.exhausted) {
       bug.recovery -= dt;
-      if (bug.recovery > 0 || pointer && distance(pointer, bug) < dodgeDistance * 1.6) return;
+      // Once the break is over, a rested toxic bug can rejoin the pack even
+      // when the mouse stays close. Ordinary bugs still wait for some space.
+      const waitForSpace = !bug.toxic || toxic.coolingDown;
+      if (bug.recovery > 0 || waitForSpace && pointer && distance(pointer, bug) < dodgeDistance * 1.6) return;
       bug.exhausted = false;
       bug.capacity = 4 + Math.random() * 5;
       bug.stamina = bug.capacity;

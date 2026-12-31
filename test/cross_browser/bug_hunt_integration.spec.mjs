@@ -13,7 +13,12 @@ async function initializeColony(page, { probability = 0, release = true } = {}) 
     document.addEventListener('pointermove', event => {
       Object.assign(pointer, { x: event.clientX, y: event.clientY, type: event.pointerType });
     }, { capture: true, passive: true });
-    state.colony = createColony({ bugSprite, createBugHunt, createToxicBugs,
+    state.colony = createColony({ bugSprite, createBugHunt,
+      createToxicBugs(options) {
+        state.bugs = options.bugs;
+        state.toxic = createToxicBugs(options);
+        return state.toxic;
+      },
       pointer,
       toxicProbability: probability,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
@@ -79,6 +84,40 @@ async function waitForCarry(page, maximum = 12000) {
     if (carried) return;
   }
   throw new Error('The real toxic colony did not capture the net.');
+}
+
+async function readColony(page) {
+  return page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    return {
+      now: performance.now(),
+      coolingDown: state.toxic.coolingDown,
+      captures: state.replies.filter(([reply]) => reply === 'toxic-caught').length,
+      bugs: [...state.bugs].map(bug => ({
+        x: bug.x, y: bug.y, life: bug.life, stamina: bug.stamina,
+        exhausted: Boolean(bug.exhausted), recovery: bug.recovery,
+        state: bug.button.dataset.toxicState, activity: bug.button.dataset.activity,
+        fleeing: bug.button.dataset.fleeing === 'true', controls: state.toxic.controls(bug)
+      }))
+    };
+  });
+}
+
+async function waitForPhase(page, phase, maximum) {
+  for (let elapsed = 0; elapsed <= maximum; elapsed += 50) {
+    const state = await readColony(page);
+    if (state.bugs.length === 2 && state.bugs.every(bug => bug.state === phase)) return;
+    await page.clock.runFor(50);
+  }
+  throw new Error(`The real toxic colony did not reach ${phase} within ${maximum}ms.`);
+}
+
+async function waitForRelease(page) {
+  for (let elapsed = 0; elapsed <= 2500; elapsed += 50) {
+    if (await page.locator('.bug-net-carried').count() === 0) return;
+    await page.clock.runFor(50);
+  }
+  throw new Error('The real toxic colony did not finish carrying the net.');
 }
 
 async function startToxicCapture(page) {
@@ -155,7 +194,7 @@ test('a real toxic pack carries the net, three clicks release it and green artwo
   for (let click = 0; click < 3; click++) await page.mouse.click(point.x, point.y);
   await expect(page).toHaveURL(location);
   await expect(page.locator('.bug-net-carried')).toHaveCount(0);
-  await expect(page.locator('.escaped-bug[data-toxic-state="waiting"]')).toHaveCount(2);
+  await expect(page.locator('.escaped-bug[data-toxic-state="roaming"]')).toHaveCount(2);
   await expect(page.locator('.escaped-bug[data-toxic-state="stunned"]')).toHaveCount(0);
   await expect(page.locator('.escaped-bug[data-toxic="true"] .bug-toxic-haze')).toHaveCount(2);
   await page.clock.runFor(200);
@@ -179,6 +218,61 @@ test('a real toxic pack carries the net, three clicks release it and green artwo
       Boolean(reply[1].snack.querySelector('.bug-toxic-brows'));
   })).toBe(true);
 });
+
+for (const release of ['natural completion', 'three escape clicks']) {
+  test(`a real pack roams during cooldown and attacks again after ${release}`, async ({ page }) => {
+    const point = await startToxicCapture(page);
+    if (release === 'three escape clicks') {
+      for (let click = 0; click < 3; click++) await page.mouse.click(point.x, point.y);
+    } else await waitForRelease(page);
+    await expect(page.locator('.bug-net-carried')).toHaveCount(0);
+    const released = await readColony(page);
+    expect(released.captures).toBe(1);
+    expect(released.coolingDown).toBe(true);
+    expect(released.bugs).toHaveLength(2);
+    expect(released.bugs.every(bug => bug.state === 'roaming' && !bug.controls)).toBe(true);
+
+    await page.clock.runFor(500);
+    let roaming = await readColony(page);
+    expect(roaming.bugs.every((bug, index) => Math.hypot(bug.x - released.bugs[index].x, bug.y - released.bugs[index].y) > 10)).toBe(true);
+    expect(roaming.bugs.every(bug => bug.state === 'roaming' && !bug.controls)).toBe(true);
+    if (release === 'three escape clicks') {
+      const before = roaming.bugs[0];
+      await page.mouse.move(before.x, before.y);
+      await page.clock.runFor(100);
+      roaming = await readColony(page);
+      expect(roaming.bugs[0].fleeing).toBe(true);
+      expect(roaming.bugs[0].stamina).toBeLessThan(before.stamina);
+      expect(Math.hypot(roaming.bugs[0].x - before.x, roaming.bugs[0].y - before.y)).toBeGreaterThan(1);
+      // Following the same beetle exercises the colony's original stamina logic.
+      for (let elapsed = 0; elapsed < 4100 && !roaming.bugs[0].exhausted; elapsed += 100) {
+        await page.mouse.move(roaming.bugs[0].x, roaming.bugs[0].y);
+        await page.clock.runFor(100);
+        roaming = await readColony(page);
+      }
+      expect(roaming.bugs[0].exhausted).toBe(true);
+      expect(roaming.bugs[0].activity).toBe('exhausted');
+      expect(roaming.bugs[0].stamina).toBe(0);
+      expect(roaming.bugs[0].recovery).toBeGreaterThan(3.9);
+      expect(roaming.bugs[0].recovery).toBeLessThanOrEqual(7);
+    }
+    await page.mouse.move(point.x, point.y);
+    const now = (await readColony(page)).now;
+    await page.clock.runFor(7800 - (now - released.now));
+    const cooling = await readColony(page);
+    expect(cooling.captures).toBe(1);
+    expect(cooling.coolingDown).toBe(true);
+    expect(cooling.bugs.every(bug => bug.state === 'roaming' && !bug.controls)).toBe(true);
+    await waitForPhase(page, 'discussing', 8000);
+    await page.clock.runFor(1000);
+    await expect(page.locator('.escaped-bug[data-toxic-state="discussing"]')).toHaveCount(2);
+    await waitForCarry(page, 8000);
+    const second = await readColony(page);
+    expect(second.captures).toBe(2);
+    expect(second.bugs.every(bug => bug.state === 'carrying' && bug.life > 0)).toBe(true);
+    await expect(page.locator('.bug-net-carried')).toBeVisible();
+  });
+}
 
 test('a modal report prevents real toxic captures while other toxic bugs keep hunting', async ({ page }) => {
   await fixture(page, { probability: 1 });

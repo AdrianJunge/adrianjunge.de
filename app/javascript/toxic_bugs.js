@@ -17,7 +17,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
   stopInteraction, probability = .1, onCarryStart = () => {}, onCarryEnd = () => {} }) {
   const enrolled = new Set();
   const timers = new Map();
-  let carrying, cooldown = 0, elapsed = 0, listening = false;
+  let carrying, raid, cooldown = 0, elapsed = 0, listening = false;
 
   function cancelTimer(bug) {
     const timer = timers.get(bug);
@@ -28,7 +28,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
   }
 
   function state(bug, value) {
-    bug.button.dataset.toxicState = value;
+    if (bug.button.dataset.toxicState !== value) bug.button.dataset.toxicState = value;
   }
 
   function stopFleeing(bug) {
@@ -38,6 +38,9 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
   }
 
   function mark(bug) {
+    // One finite extended visit allows another raid after the recovery break.
+    // Resuming a caught beetle must not renew its lifetime.
+    if (!bug.toxic && !reducedMotion.matches) bug.life = Math.max(bug.life, 35);
     bug.toxic = true;
     bug.toxicIn = 0;
     bug.shell = 'var(--bug-toxic)';
@@ -66,6 +69,29 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
     timers.set(bug, timer);
   }
 
+  function roam(bug) {
+    if (bug.button.dataset.toxicState === 'roaming') return;
+    stopFleeing(bug);
+    bug.toxicVx = bug.toxicVy = 0;
+    bug.goal = null;
+    state(bug, 'roaming');
+    // Hand a finite action back to the colony, which chooses its next walk,
+    // idle activity or escape using the ordinary stamina rules.
+    pose(bug, bug.exhausted ? 'exhausted' : 'walk', 0);
+  }
+
+  function cancelRaid() {
+    if (!raid) return;
+    for (const bug of raid.members) {
+      bug.button.style.removeProperty('--toxic-chat-delay');
+      bug.toxicVx = bug.toxicVy = 0;
+      if (!bugs.has(bug) || bug.leaving) continue;
+      state(bug, 'waiting');
+      pose(bug, bug.exhausted ? 'exhausted' : 'chill', Infinity);
+    }
+    raid = undefined;
+  }
+
   function finishCarry({ notify = true } = {}) {
     if (!carrying) return;
     const previous = carrying;
@@ -77,13 +103,13 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       if (!bugs.has(bug) || bug.leaving) continue;
       bug.toxicCooldown = Math.max(bug.toxicCooldown || 0, 1.5);
       bug.toxicVx = bug.toxicVy = 0;
-      state(bug, 'waiting');
-      pose(bug, 'chill', Infinity);
+      roam(bug);
     }
     if (notify && canGrab() && !document.hidden && document.hasFocus() && !reducedMotion.matches) onCarryEnd();
   }
 
   function motionChanged() {
+    cancelRaid();
     if (reducedMotion.matches) {
       finishCarry({ notify: false });
       for (const bug of enrolled) {
@@ -127,7 +153,8 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       bug.recovery = 0;
       return false;
     }
-    // Ordinary fatigue still belongs to the colony's original stamina logic.
+    // Cooldown visitors use the colony's ordinary walks, actions and fatigue.
+    if (!reducedMotion.matches && (cooldown > 0 || carrying)) return false;
     return !bug.exhausted;
   }
 
@@ -147,6 +174,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
   function beginCarry(point, members) {
     const started = hunt.startCarry({ point: { x: point.x, y: point.y }, onEscape: finishCarry });
     if (started === false || !hunt.carrying) return;
+    cancelRaid();
     carrying = {
       elapsed: 0,
       start: { x: point.x, y: point.y },
@@ -214,7 +242,15 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       pack.push(bug);
     }
     if (carrying) moveCarry(dt);
+    if (!reducedMotion.matches && (carrying || cooldown)) {
+      cancelRaid();
+      for (const bug of pack) {
+        if (!carrying?.members.some(member => member.bug === bug)) roam(bug);
+      }
+      return;
+    }
     if (reducedMotion.matches || !point || document.hidden) {
+      cancelRaid();
       for (const bug of pack) {
         bug.toxicVx = bug.toxicVy = 0;
         state(bug, 'waiting');
@@ -222,27 +258,90 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       }
       return;
     }
-    const carried = new Set(carrying?.members.map(member => member.bug));
-    const hunters = pack.filter(bug => !bug.toxicCooldown && !carried.has(bug));
-    for (const [index, bug] of hunters.entries()) {
-      const angle = index * Math.PI * 2 / hunters.length + elapsed * .32;
-      const offset = hunters.length > 1 ? 24 : 18;
+    // Wait for every visible participant's conversion warning, rather than
+    // letting the first ready beetle run off while its friends are still green.
+    if (!pack.length || pack.some(bug => bug.toxicCooldown)) {
+      cancelRaid();
+      for (const bug of pack) {
+        state(bug, 'waiting');
+        pose(bug, 'chill', Infinity);
+      }
+      return;
+    }
+    if (!raid || raid.width !== innerWidth || raid.height !== innerHeight ||
+        raid.members.length !== pack.length || raid.members.some(bug => !pack.includes(bug))) {
+      cancelRaid();
+      const center = {
+        x: pack.reduce((sum, bug) => sum + bug.x, 0) / pack.length,
+        y: pack.reduce((sum, bug) => sum + bug.y, 0) / pack.length
+      };
+      const radius = Math.max(0, Math.min(34 + Math.min(pack.length, 6) * 2,
+        innerWidth / 2 - margin, innerHeight / 2 - margin));
+      const inset = margin + radius;
+      const fit = (value, extent) => Math.max(Math.min(inset, extent / 2), Math.min(value, extent - inset));
+      raid = { members: pack, center: { x: fit(center.x, innerWidth), y: fit(center.y, innerHeight) },
+        radius, elapsed: 0, phase: pack.length > 1 ? 'gathering' : 'hunting',
+        width: innerWidth, height: innerHeight };
+      for (const [index, bug] of pack.entries()) {
+        stopInteraction(bug);
+        stopFleeing(bug);
+        bug.goal = null;
+        bug.toxicVx = bug.toxicVy = 0;
+        bug.button.style.setProperty('--toxic-chat-delay', `${-index * .28}s`);
+      }
+    }
+    if (raid.phase === 'gathering') {
+      let together = true;
+      for (const [index, bug] of raid.members.entries()) {
+        const angle = index * Math.PI * 2 / raid.members.length;
+        const target = { x: clamp(raid.center.x + Math.cos(angle) * raid.radius, innerWidth),
+          y: clamp(raid.center.y + Math.sin(angle) * raid.radius, innerHeight) };
+        state(bug, 'gathering');
+        if (distance(bug, target) > 5) {
+          pose(bug, 'walk', Infinity);
+          move(bug, target, dt, 150);
+        }
+        if (distance(bug, target) > 5) together = false;
+        else {
+          bug.toxicVx = bug.toxicVy = 0;
+          bug.facing = Math.sign(raid.center.x - bug.x) || bug.facing;
+          pose(bug, 'chill', Infinity);
+          render(bug);
+        }
+      }
+      if (!together) return;
+      raid.phase = 'discussing';
+      raid.elapsed = 0;
+    }
+    if (raid.phase === 'discussing') {
+      for (const bug of raid.members) {
+        state(bug, 'discussing');
+        pose(bug, 'chill', Infinity);
+      }
+      raid.elapsed += dt;
+      if (raid.elapsed < 1.2) return;
+      raid.phase = 'hunting';
+    }
+    for (const [index, bug] of raid.members.entries()) {
+      const angle = index * Math.PI * 2 / raid.members.length + elapsed * .32;
+      const offset = raid.members.length > 1 ? 24 : 18;
       state(bug, 'hunting');
       pose(bug, 'panic', Infinity);
       move(bug, {
         x: clamp(point.x + Math.cos(angle) * offset, innerWidth),
         y: clamp(point.y + Math.sin(angle) * offset, innerHeight)
-      }, dt, 118 + Math.min(hunters.length, 4) * 9);
+      }, dt, 118 + Math.min(raid.members.length, 4) * 9);
     }
-    const near = hunters.filter(bug => distance(bug, point) < 43);
-    if (!carrying && !cooldown && canGrab() && near.length >= Math.min(2, hunters.length) && near.length) {
-      beginCarry(point, near);
+    // Everybody carries their share: even a large pack waits for the laggard.
+    if (canGrab() && raid.members.every(bug => distance(bug, point) < 43)) {
+      beginCarry(point, raid.members);
     }
   }
 
   function remove(bug) {
     cancelTimer(bug);
     enrolled.delete(bug);
+    if (raid?.members.includes(bug)) cancelRaid();
     if (carrying?.members.some(member => member.bug === bug)) finishCarry({ notify: false });
     if (!enrolled.size) {
       reducedMotion.removeEventListener('change', motionChanged);
@@ -251,6 +350,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
   }
 
   function clear() {
+    cancelRaid();
     finishCarry({ notify: false });
     for (const bug of enrolled) cancelTimer(bug);
     enrolled.clear();
@@ -259,5 +359,5 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
     cooldown = 0;
   }
 
-  return { enroll, update, controls, remove, clear };
+  return { enroll, update, controls, remove, clear, get coolingDown() { return cooldown > 0; } };
 }

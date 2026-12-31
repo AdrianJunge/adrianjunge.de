@@ -6,6 +6,49 @@
     filter: drop-shadow(0 0 5px #b7e46f99);
 }
 
+/* A whispered plan stays attached to the button, outside the mirrored sprite. */
+.escaped-bug[data-toxic-state="discussing"]::after {
+    content: "psst…";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 5px);
+    padding: 3px 6px;
+    border: 1px solid var(--bug-toxic);
+    border-radius: 8px 8px 8px 2px;
+    background: var(--button-bg);
+    color: var(--bug-toxic);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .escaped-bug[data-toxic-state="discussing"] .bug-sprite {
+        transform-origin: 50% 80%;
+        animation: toxic-conspire 1.4s ease-in-out var(--toxic-chat-delay, 0s) infinite;
+    }
+
+    .escaped-bug[data-toxic-state="discussing"]::after {
+        animation: toxic-whisper 1.4s ease-in-out var(--toxic-chat-delay, 0s) infinite both;
+    }
+}
+
+@keyframes toxic-conspire {
+    0%, 45%, 100% { transform: translateY(0) rotate(0); }
+    12% { transform: translateY(-2px) rotate(-5deg); }
+    28% { transform: translateY(-1px) rotate(4deg); }
+}
+
+@keyframes toxic-whisper {
+    0%, 45%, 100% { opacity: 0; transform: translate(-50%, 2px); }
+    12%, 28% { opacity: 1; transform: translate(-50%, -1px); }
+}
+
 .escaped-bug[data-toxic-state="carrying"] {
     pointer-events: none;
 }
