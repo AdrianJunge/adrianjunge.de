@@ -464,7 +464,7 @@ test('a caught toxic bug keeps its warning cooldown when the report is dismissed
   expect(resumed.toxic).toBe(true);
   expect(resumed.calls).toBe(0);
   expect(resumed.cooldown).toBeGreaterThan(1);
-  expect(resumed.activity).toBe('chill');
+  expect(resumed.activity).toBe('ready');
   expect(resumed.hasStunState).toBe(false);
   const before = { x: resumed.x, y: resumed.y };
   await advance(page, 1);
@@ -481,7 +481,7 @@ test('a normal mouse click catches a toxic bug directly and dismissal resumes it
   const report = page.locator('.bug-report');
   await expect(report).toBeVisible();
   await expect(report.locator('.bug-specimen .bug-sprite')).toHaveAttribute('data-toxic', 'true');
-  await expect(report.locator('.bug-specimen .bug-sprite')).toHaveAttribute('data-pose', 'chill');
+  await expect(report.locator('.bug-specimen .bug-sprite')).toHaveAttribute('data-pose', 'ready');
   await expect(bug).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(report).toBeHidden();

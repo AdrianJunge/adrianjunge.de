@@ -53,7 +53,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
     // Force the sprite to reflect conversion even if its pose has not changed.
     delete bug.button.dataset.activity;
     state(bug, 'waiting');
-    pose(bug, bug.exhausted ? 'exhausted' : 'chill', Infinity);
+    pose(bug, bug.exhausted ? 'exhausted' : 'ready', Infinity);
   }
 
   function scheduleConversion(bug) {
@@ -87,7 +87,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       bug.toxicVx = bug.toxicVy = 0;
       if (!bugs.has(bug) || bug.leaving) continue;
       state(bug, 'waiting');
-      pose(bug, bug.exhausted ? 'exhausted' : 'chill', Infinity);
+      pose(bug, bug.exhausted ? 'exhausted' : 'ready', Infinity);
     }
     raid = undefined;
   }
@@ -115,9 +115,11 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       for (const bug of enrolled) {
         scheduleConversion(bug);
         if (bug.toxic) {
+          stopInteraction(bug);
+          stopFleeing(bug);
           bug.toxicVx = bug.toxicVy = 0;
           state(bug, 'waiting');
-          pose(bug, bug.exhausted ? 'exhausted' : 'chill', Infinity);
+          pose(bug, bug.exhausted ? 'exhausted' : 'ready', Infinity);
         }
       }
     } else for (const bug of enrolled) cancelTimer(bug);
@@ -253,8 +255,10 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
       cancelRaid();
       for (const bug of pack) {
         bug.toxicVx = bug.toxicVy = 0;
+        stopInteraction(bug);
+        stopFleeing(bug);
         state(bug, 'waiting');
-        pose(bug, 'chill', Infinity);
+        pose(bug, 'ready', Infinity);
       }
       return;
     }
@@ -263,8 +267,10 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
     if (!pack.length || pack.some(bug => bug.toxicCooldown)) {
       cancelRaid();
       for (const bug of pack) {
+        stopInteraction(bug);
+        stopFleeing(bug);
         state(bug, 'waiting');
-        pose(bug, 'chill', Infinity);
+        pose(bug, 'ready', Infinity);
       }
       return;
     }
@@ -305,7 +311,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
         else {
           bug.toxicVx = bug.toxicVy = 0;
           bug.facing = Math.sign(raid.center.x - bug.x) || bug.facing;
-          pose(bug, 'chill', Infinity);
+          pose(bug, 'ready', Infinity);
           render(bug);
         }
       }
@@ -316,7 +322,7 @@ export function createToxicBugs({ bugs, pointer, reducedMotion, canGrab, hunt, p
     if (raid.phase === 'discussing') {
       for (const bug of raid.members) {
         state(bug, 'discussing');
-        pose(bug, 'chill', Infinity);
+        pose(bug, 'discuss', Infinity);
       }
       raid.elapsed += dt;
       if (raid.elapsed < 1.2) return;

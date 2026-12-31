@@ -49,6 +49,7 @@ test.afterEach(async ({ page }) => {
   await page.evaluate(() => {
     const state = window.__bugHuntIntegration;
     if (!state) return;
+    if (state.attackObservation) cancelAnimationFrame(state.attackObservation);
     state.colony.clear();
     Math.random = state.originalRandom;
   });
@@ -131,6 +132,144 @@ async function startToxicCapture(page) {
   await expect(page.locator('html')).toHaveClass(/bug-net-captured/);
   return point;
 }
+
+test('a real toxic attack reserves every phase for the raid until cooldown', async ({ page }) => {
+  await fixture(page, { probability: 1 });
+  await page.clock.runFor(6000);
+  await expect(page.locator('.escaped-bug[data-toxic-state="waiting"]')).toHaveCount(2);
+  await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    state.attackFrames = [];
+    state.attackStamina = [...state.bugs].map(bug => bug.stamina);
+    for (const bug of state.bugs) {
+      // Fitting the gathering center inside the viewport leaves one beetle
+      // already at its target while its partner still has to walk there.
+      bug.x = 30;
+      bug.y = 400;
+      // The ordinary controller would choose a fresh action on its next frame.
+      bug.goal = null;
+      bug.remaining = 0;
+      bug.socialWait = 0;
+    }
+    const phases = new Set(['gathering', 'discussing', 'hunting', 'carrying']);
+    const ordinaryProps = '.bug-music, .bug-shades, .bug-telescope, .bug-cap, .bug-dream, ' +
+      '.bug-shower, .bug-suds, .bug-bubbles, .bug-rain, .bug-snack, .bug-sip';
+    function observeAttack() {
+      const bugs = [...state.bugs];
+      const phase = bugs[0]?.button.dataset.toxicState;
+      if (phases.has(phase) && bugs.every(bug => bug.button.dataset.toxicState === phase)) {
+        state.attackFrames.push({ phase, bugs: bugs.map((bug, index) => ({
+          activity: bug.button.dataset.activity,
+          pose: bug.button.firstElementChild?.dataset.pose,
+          props: [...bug.button.querySelectorAll(ordinaryProps)].map(prop => prop.getAttribute('class')),
+          staminaDelta: bug.stamina - state.attackStamina[index],
+          fleeing: Boolean(bug.fleeing || bug.button.dataset.fleeing === 'true'),
+          exhausted: Boolean(bug.exhausted),
+          interacting: Boolean(bug.interaction || bug.button.dataset.interaction),
+          controls: state.toxic.controls(bug),
+          held: bug.remaining === Infinity,
+          speed: Math.hypot(bug.toxicVx, bug.toxicVy)
+        })) });
+      }
+      if (!state.toxic.coolingDown) state.attackObservation = requestAnimationFrame(observeAttack);
+    }
+    state.attackObservation = requestAnimationFrame(observeAttack);
+  });
+  // Both the gathering and discussion happen close enough to provoke the
+  // ordinary controller's escape and stamina rules if it receives control.
+  await page.mouse.move(30, 400);
+  await waitForCarry(page, 8000);
+  await waitForRelease(page);
+  const frames = await page.evaluate(() => window.__bugHuntIntegration.attackFrames);
+  for (const [phase, activities] of Object.entries({
+    gathering: ['ready', 'walk'], discussing: ['discuss'], hunting: ['panic'], carrying: ['panic']
+  })) {
+    const samples = frames.filter(frame => frame.phase === phase);
+    expect(samples.length, `${phase} must be observed`).toBeGreaterThan(0);
+    const bugs = samples.flatMap(frame => frame.bugs);
+    expect([...new Set(bugs.map(bug => bug.activity))].sort(), `${phase} activities`).toEqual(activities);
+    expect([...new Set(bugs.map(bug => bug.pose))].sort(), `${phase} sprite poses`).toEqual(activities);
+    expect(bugs.flatMap(bug => bug.props), `${phase} ordinary activity props`).toEqual([]);
+    expect([...new Set(bugs.map(bug => bug.staminaDelta))], `${phase} stamina`).toEqual([0]);
+    for (const field of ['fleeing', 'exhausted', 'interacting']) {
+      expect([...new Set(bugs.map(bug => bug[field]))], `${phase} ${field}`).toEqual([false]);
+    }
+    for (const field of ['controls', 'held']) {
+      expect([...new Set(bugs.map(bug => bug[field]))], `${phase} ${field}`).toEqual([true]);
+    }
+  }
+  expect(frames.some(frame => frame.phase === 'gathering' &&
+    frame.bugs.some(bug => bug.activity === 'ready' && bug.speed === 0) &&
+    frame.bugs.some(bug => bug.activity === 'walk' && bug.speed > 0)),
+  'an arrived beetle waits for a gathering laggard').toBe(true);
+  expect((await readColony(page)).coolingDown).toBe(true);
+});
+
+test('a recovering toxic beetle returns to raid control before ordinary escape logic', async ({ page }) => {
+  await fixture(page, { probability: 1 });
+  await page.clock.runFor(6000);
+  await expect(page.locator('.escaped-bug[data-toxic-state="waiting"]')).toHaveCount(2);
+  await page.evaluate(async () => {
+    const { bugSprite } = await import('bug_sprite');
+    const bug = [...window.__bugHuntIntegration.bugs][0];
+    Object.assign(bug, { x: 30, y: 400, exhausted: true, recovery: .001,
+      stamina: 0, goal: null, remaining: Infinity, socialWait: 0 });
+    bug.button.dataset.activity = 'exhausted';
+    bug.button.replaceChildren(bugSprite('exhausted', { toxic: true }));
+  });
+  await page.mouse.move(30, 400);
+  await page.clock.runFor(16);
+  const recovered = await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    const bug = [...state.bugs][0];
+    return { x: bug.x, y: bug.y, exhausted: bug.exhausted, stamina: bug.stamina,
+      capacity: bug.capacity, goal: bug.goal, held: bug.remaining === Infinity,
+      controls: state.toxic.controls(bug), state: bug.button.dataset.toxicState,
+      activity: bug.button.dataset.activity, pose: bug.button.firstElementChild?.dataset.pose,
+      fleeing: Boolean(bug.fleeing || bug.button.dataset.fleeing === 'true') };
+  });
+  expect(recovered).toMatchObject({ x: 30, y: 400, exhausted: false, goal: null,
+    held: true, controls: true, state: 'waiting', activity: 'ready', pose: 'ready', fleeing: false });
+  expect(recovered.stamina).toBeGreaterThan(0);
+  expect(recovered.stamina).toBe(recovered.capacity);
+});
+
+test('real cooldown social activity ends when raid control returns', async ({ page }) => {
+  const point = await startToxicCapture(page);
+  for (let click = 0; click < 3; click++) await page.mouse.click(point.x, point.y);
+  await page.clock.runFor(7800);
+  await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    state.colony.release(600, 500, { resume: { toxicEligible: false,
+      toxicIn: Infinity, toxic: false, toxicCooldown: 0, life: 30 } });
+    const [toxic, other, normal] = [...state.bugs];
+    for (const [bug, x, y] of [[toxic, 500, 500], [other, 1100, 800], [normal, 600, 500]]) {
+      Object.assign(bug, { x, y, exhausted: false, fleeing: false, goal: null,
+        stamina: bug.capacity, remaining: 100, socialWait: 100 });
+      delete bug.button.dataset.fleeing;
+    }
+    toxic.remaining = 0;
+    toxic.socialWait = normal.socialWait = 0;
+    state.pointer.type = 'touch';
+    // The first sample starts a meeting; the next selects sharing a snack.
+    let samples = 0;
+    Math.random = () => samples++ === 0 ? 0 : .75;
+  });
+  await page.clock.runFor(16);
+  await expect(page.locator('.escaped-bug[data-toxic="true"][data-interaction="snack"]')).toHaveCount(1);
+  await expect(page.locator('.bug-gift')).toHaveCount(1);
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.clock.runFor(200);
+  await expect(page.locator('.bug-gift')).toHaveCount(0);
+  await expect(page.locator('.escaped-bug[data-toxic="true"][data-interaction]')).toHaveCount(0);
+  await expect(page.locator('.escaped-bug[data-toxic="true"][data-toxic-state="waiting"][data-activity="ready"]')).toHaveCount(2);
+  expect(await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    return [...state.bugs].filter(bug => bug.toxic).every(bug =>
+      !bug.interaction && state.toxic.controls(bug) && bug.remaining === Infinity &&
+      !bug.button.querySelector('.bug-music, .bug-shades, .bug-snack'));
+  })).toBe(true);
+});
 
 test('real report choices update the patrol once, preserve it across reentry and restore tallies after reload', async ({ page }) => {
   await fixture(page);

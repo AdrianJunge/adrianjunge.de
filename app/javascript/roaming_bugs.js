@@ -413,6 +413,11 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
       bug.exhausted = false;
       bug.capacity = 4 + Math.random() * 5;
       bug.stamina = bug.capacity;
+      // Recovery can return ownership to the raid during this very frame.
+      if (toxic.controls(bug)) {
+        pose(bug, 'ready', Infinity);
+        return;
+      }
       pose(bug, 'walk', .8);
     }
     if (!bug.leaving && nearby) {
