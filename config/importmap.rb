@@ -12,4 +12,6 @@ pin "site_search_launcher", to: "site_search_launcher.js", preload: false
 pin "sanctuary", preload: false
 pin "bug_sprite", preload: false
 pin "roaming_bugs", preload: false
+pin "bug_hunt", preload: false
+pin "toxic_bugs", preload: false
 pin "bug_swarm", preload: false

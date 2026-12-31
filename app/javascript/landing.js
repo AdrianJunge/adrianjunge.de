@@ -13,16 +13,15 @@ function initializeTagline() {
     fallback,
 
     'My favorite input is the one nobody validated.',
-    'CTF enthusiast',
+    'CTF player',
     'I like puzzles that crash systems.',
     'Turning weird behavior into writeups.',
     'CTF flags, real bugs, questionable sleep schedule.',
     'Web and Pwn player',
-    'XSLeaks: your browser has a terrible poker face.',
     'Source code tells jokes in edge cases.',
     'I love breaking stuff so others can fix it.',
     'Making impossible states feel very possible.',
-    'The best exploit starts with: wait, that is weird.',
+    'The best exploits start with: wait, that is weird.',
     'If it runs, I poke it.',
     'Convincing software to confess.',
   ];

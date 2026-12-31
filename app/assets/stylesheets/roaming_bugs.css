@@ -32,6 +32,22 @@
 
 .escaped-bug:hover { filter: drop-shadow(0 0 4px #7dd3fc99); }
 
+.bug-gift {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    z-index: 981;
+    pointer-events: none;
+}
+
+.bug-gift svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
 /* The ring opens first. Smaller wisps carry the puff up and away. */
 .bug-puff {
     position: fixed;

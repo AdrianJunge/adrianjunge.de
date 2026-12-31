@@ -1,0 +1,11 @@
+.escaped-bug[data-toxic="true"] {
+    filter: drop-shadow(0 2px 2px #041626ad) drop-shadow(0 0 4px #b7e46f40);
+}
+
+.escaped-bug[data-toxic="true"]:hover {
+    filter: drop-shadow(0 0 5px #b7e46f99);
+}
+
+.escaped-bug[data-toxic-state="carrying"] {
+    pointer-events: none;
+}

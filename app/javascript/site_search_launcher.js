@@ -1,27 +1,68 @@
+let pageScrollLock;
+
 function lockSiteSearchPageScroll() {
-  const root = document.documentElement;
-  const position = { left: window.scrollX, top: window.scrollY };
-  const properties = ['overflow-x', 'overflow-y', 'scrollbar-gutter'];
-  const previous = properties.map(name => [name, root.style.getPropertyValue(name), root.style.getPropertyPriority(name)]);
-  // Reserve an existing desktop scrollbar's space so opening search cannot
-  // shift the underlying page or its fixed navigation.
-  if (window.innerWidth > root.clientWidth && !window.getComputedStyle(root).scrollbarGutter?.includes('stable')) {
-    root.style.setProperty('scrollbar-gutter', 'stable');
+  if (!pageScrollLock) {
+    const root = document.documentElement;
+    const position = { left: window.scrollX, top: window.scrollY };
+    const properties = ['overflow-x', 'overflow-y', 'scrollbar-gutter'];
+    const previous = properties.map(name => [name, root.style.getPropertyValue(name), root.style.getPropertyPriority(name)]);
+    // Reserve an existing desktop scrollbar's space so opening a modal cannot
+    // shift the underlying page or its fixed navigation.
+    if (window.innerWidth > root.clientWidth && !window.getComputedStyle(root).scrollbarGutter?.includes('stable')) {
+      root.style.setProperty('scrollbar-gutter', 'stable');
+    }
+    root.style.setProperty('overflow-x', 'hidden');
+    root.style.setProperty('overflow-y', 'hidden');
+    pageScrollLock = {
+      owners: 0,
+      restore() {
+        previous.forEach(([name, value, priority]) => {
+          if (value) root.style.setProperty(name, value, priority);
+          else root.style.removeProperty(name);
+        });
+        if (window.scrollX !== position.left || window.scrollY !== position.top) {
+          window.scrollTo({ ...position, behavior: 'instant' });
+        }
+      }
+    };
   }
-  root.style.setProperty('overflow-x', 'hidden');
-  root.style.setProperty('overflow-y', 'hidden');
+  const lock = pageScrollLock;
+  lock.owners++;
   let locked = true;
   return () => {
     if (!locked) return;
     locked = false;
-    previous.forEach(([name, value, priority]) => {
-      if (value) root.style.setProperty(name, value, priority);
-      else root.style.removeProperty(name);
-    });
-    if (window.scrollX !== position.left || window.scrollY !== position.top) {
-      window.scrollTo({ ...position, behavior: 'instant' });
+    if (--lock.owners) return;
+    pageScrollLock = undefined;
+    lock.restore();
+  };
+}
+
+function bindDialogScrollLock(dialog) {
+  if (dialog.dataset.pageScrollLockBound) return;
+  dialog.dataset.pageScrollLockBound = 'true';
+  let releasePageScroll;
+  const sync = () => {
+    if (dialog.open && dialog.matches(':modal')) {
+      releasePageScroll ||= lockSiteSearchPageScroll();
+    } else {
+      releasePageScroll?.();
+      releasePageScroll = undefined;
     }
   };
+  dialog.addEventListener('beforetoggle', event => {
+    // Capture the page position before native autofocus can move it. A later
+    // listener may cancel opening, so check the final state in a microtask.
+    if (event.newState === 'open' && !event.defaultPrevented) {
+      releasePageScroll ||= lockSiteSearchPageScroll();
+    }
+    queueMicrotask(sync);
+  });
+  dialog.addEventListener('toggle', sync);
+  // An old close event can arrive after an immediate reopen. Sync against the
+  // current state instead of releasing the new modal's lock unconditionally.
+  dialog.addEventListener('close', sync);
+  sync();
 }
 
 function bindSiteSearchOutsideDismissal(dialog, dismiss = () => dialog.close()) {
@@ -181,3 +222,5 @@ function initializeSiteSearchLauncher() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeSiteSearchLauncher, { once: true });
 else initializeSiteSearchLauncher();
+
+export { bindDialogScrollLock, lockSiteSearchPageScroll };

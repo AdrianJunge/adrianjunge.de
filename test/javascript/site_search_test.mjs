@@ -430,7 +430,9 @@ test('typing preserves existing rows until replacement results are ready and cle
   }
 });
 
-const launcherSource = await readFile(new URL('../../app/javascript/site_search_launcher.js', import.meta.url), 'utf8');
+// The browser module exports shared helpers; this VM exercises their bodies.
+const launcherSource = (await readFile(new URL('../../app/javascript/site_search_launcher.js', import.meta.url), 'utf8'))
+  .replace(/\nexport \{[^}]+\};\s*$/, '');
 
 test('modal scroll locking restores original styles and scroll without shifting scrollbar-free pages', () => {
   for (const options of [
@@ -473,6 +475,18 @@ test('modal scroll locking restores original styles and scroll without shifting 
     unlock();
     assert.equal(window.scrollY, 900, 'a queued close event cannot undo result anchor navigation');
     assert.equal(calls.length, 1);
+
+    // A native dialog can hand off to search before its queued close event.
+    const firstOwner = context.lockSiteSearchPageScroll();
+    const secondOwner = context.lockSiteSearchPageScroll();
+    window.scrollY = 910;
+    firstOwner();
+    firstOwner();
+    assert.equal(style.getPropertyValue('overflow-y'), 'hidden');
+    assert.equal(window.scrollY, 910);
+    secondOwner();
+    assert.deepEqual(properties, original);
+    assert.equal(window.scrollY, 900);
   }
 });
 

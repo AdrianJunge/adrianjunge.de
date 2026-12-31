@@ -1,0 +1,138 @@
+/* Cursor artwork is shared with the click and capture effects. */
+@media (any-hover: hover) and (any-pointer: fine) {
+    html.bug-net-active, html.bug-net-active * { cursor: var(--bug-net-cursor) !important; }
+    html.bug-catcher-pinching, html.bug-catcher-pinching * { cursor: none !important; }
+    html.bug-net-captured, html.bug-net-captured * { cursor: none !important; }
+}
+
+.bug-hunt-stats {
+    position: fixed;
+    z-index: 1010;
+    top: calc(var(--top-taskbar-height, 4.35rem) + .75rem);
+    left: 50%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem .8rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: .5rem .85rem;
+    border: 1px solid var(--button-border, #7dd3fc5c);
+    border-radius: var(--radius-ui-control, .75rem);
+    background: var(--button-bg, #0f3453ed);
+    color: #e4f8ff;
+    box-shadow: 0 .25rem .75rem #04162640;
+    font: 650 .8rem/1.3 system-ui, sans-serif;
+    pointer-events: none;
+}
+
+.bug-hunt-stats[hidden] { display: none; }
+.bug-hunt-name, .bug-hunt-tally { display: inline-flex; align-items: center; gap: .35rem; min-inline-size: 0; max-inline-size: 100%; }
+.bug-hunt-name { color: #a5e5ff; padding-inline-end: .3rem; flex-wrap: wrap; text-align: center; }
+.bug-hunt-name > span { min-inline-size: 0; max-inline-size: 100%; }
+.bug-hunt-name svg { width: 1.4rem; height: 1.4rem; flex-shrink: 0; }
+.bug-hunt-tally strong { min-width: 1ch; color: #fff; font-variant-numeric: tabular-nums; }
+.bug-hunt-tally + .bug-hunt-tally { border-inline-start: 1px solid #7dd3fc50; padding-inline-start: .8rem; }
+.bug-hunt-stats.is-leaving { opacity: 0; }
+
+/* Cookie and search dialogs reserve space for the tally. Caught-bug reports
+   leave it in the background page, outside the modal. */
+:is(.cookie-banner, .site-search-dialog) > .bug-hunt-stats {
+    position: static;
+    translate: none;
+    flex-shrink: 0;
+    align-self: center;
+    margin: 0 auto 1rem;
+    max-width: 100%;
+}
+
+.site-search-dialog:has(> .bug-hunt-stats) { overflow-y: auto; }
+
+@media (max-height: 480px) {
+    .bug-report .bug-specimen { width: 4rem; margin-bottom: .75rem; }
+}
+
+.bug-net-swing, .bug-net-carried, .bug-net-return {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2147483647;
+    width: 48px;
+    height: 48px;
+    transform-origin: 17px 17px;
+    pointer-events: none;
+}
+
+.bug-net-swing svg, .bug-net-carried svg, .bug-net-return svg { display: block; width: 48px; height: 48px; }
+.bug-catcher-pinch {
+    position: absolute;
+    inset: 0;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+}
+
+.bug-tweezer-upper, .bug-tweezer-lower {
+    transform-box: view-box;
+    transform-origin: 42px 42px;
+}
+
+.bug-carry-overlay[popover] {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+}
+
+.bug-carry-message {
+    position: absolute;
+    top: var(--bug-hunt-message-top, calc(var(--top-taskbar-height, 4.35rem) + 5rem));
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    box-sizing: border-box;
+    max-width: calc(100vw - 2rem);
+    padding: .7rem 1rem;
+    border: 1px solid #94d6b7;
+    border-radius: var(--radius-ui-control, .75rem);
+    background: #102b43;
+    box-shadow: 0 .3rem 1rem #04162660;
+    color: #d7ffe9;
+    text-align: center;
+    text-wrap: balance;
+    font: 650 .85rem/1.4 system-ui, sans-serif;
+}
+
+.bug-carry-message > * { display: block; }
+.bug-carry-message > span { margin-top: .15rem; color: #e4f8ff; font-size: .8rem; font-weight: 500; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .bug-hunt-stats { transition: opacity .24s ease-out; }
+    .bug-net-carried { animation: bug-net-struggle .22s ease-in-out infinite alternate; }
+}
+
+@keyframes bug-net-struggle { from { rotate: -9deg; } to { rotate: 12deg; } }
+
+@media (max-width: 430px) {
+    .bug-hunt-stats { gap: .3rem .6rem; padding: .45rem .65rem; font-size: .75rem; }
+    .bug-hunt-name svg { width: 1.2rem; height: 1.2rem; }
+    .bug-hunt-name { flex-basis: 100%; justify-content: center; padding-inline-end: 0; }
+    .bug-hunt-tally + .bug-hunt-tally { padding-inline-start: .6rem; }
+}
+
+html.swarm-active .bug-hunt-stats, html.swarm-active .bug-net-swing,
+html.swarm-active .bug-carry-overlay, html.swarm-active .bug-net-return,
+.swarm-destroyed :is(.bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return) { display: none !important; }
+
+@media print {
+    .bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return { display: none !important; }
+}

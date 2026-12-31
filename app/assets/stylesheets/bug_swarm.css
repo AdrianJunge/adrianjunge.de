@@ -1,3 +1,24 @@
+html.swarm-active {
+    height: 100%;
+    overflow: clip;
+    overscroll-behavior: none;
+    scrollbar-gutter: stable;
+}
+
+html.swarm-active body {
+    position: fixed;
+    top: var(--swarm-page-top);
+    left: var(--swarm-page-left);
+    width: var(--swarm-page-width);
+    height: var(--swarm-page-height);
+    overflow: clip;
+    overscroll-behavior: none;
+}
+
+body.swarm-destroyed > :not(.bug-swarm) {
+    display: none !important;
+}
+
 .bug-swarm[open] {
     position: fixed;
     inset: 0;
@@ -8,8 +29,9 @@
     margin: 0;
     padding: 0;
     border: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
+    overflow: clip;
+    overscroll-behavior: none;
+    touch-action: pinch-zoom;
     background: transparent;
     color: #f0f9ff;
     text-align: center;
@@ -79,5 +101,6 @@
 }
 
 .swarm-eaten {
-    visibility: hidden;
+    opacity: 0 !important;
+    visibility: hidden !important;
 }

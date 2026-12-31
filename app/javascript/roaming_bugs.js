@@ -1,58 +1,16 @@
 const activities = ['look', 'sleep', 'chill', 'drink', 'eat', 'shower'];
 const shells = ['var(--bug-sky)', 'var(--bug-mint)', 'var(--bug-ice)', 'var(--bug-blue)'];
-const escapeReplies = [
-  'Hey! That one was mine!',
-  'Put it back. It pays my rent.',
-  'I was saving that for lunch!',
-  'Who let the bugs out?',
-  'That one knows too much.',
-  'Wow. Straight to production.',
-  'At least give it a name.',
-  'Please close the jar.',
-  'There goes my emotional support bug.',
-];
-const fixReplies = [
-  'Works on my machine. Want to borrow it?',
-  'The tests passed. I skipped the hard ones.',
-  'Git blame says it was me. I blame Git.',
-  'I approved it. Reading it costs extra.',
-  'Very patch. Much confidence.',
-  'Ship it. My shift ends in five minutes.'
-];
-const feedReplies = [
-  'Much protein. Bug free!',
-  'Wait, this is my bug bounty?',
-  'Tastes like spaghetti code.',
-  'I hope that wasn’t a feature.',
-  'Bug fixed. Evidence eaten.',
-  'Next time, hold the legs.',
-  'Five stars. Would debug again.',
-  'Can I get fries with the next one?',
-  'That one needed more ketchup.',
-  'Is this why you keep writing bugs?'
-];
-const splitReplies = [
-  ['Wow, 0 new bugs? Nobody touch anything!', 'Wait. That actually worked?', 'No new bugs. There goes lunch.'],
-  ['Just 1 new bug. We broke even.', 'Same bug. Fake moustache.', 'One new bug. Shift change!'],
-  ['Oh look, 2 new bugs. Twins!', 'Buy one bug, get one for free!'],
-  ['Aww, 3 new bugs. A whole litter!', 'Three new bugs. You’re outnumbered!'],
-  ['Got 4 new bugs. One per paw.', 'Four new bugs. They formed a band.'],
-  ['Great, 5 new bugs. There goes my weekend.', 'Five new bugs. Now hiring QA.'],
-  ['Nice, 6 new bugs. A six-pack!', 'Six new bugs. We need a bigger jar.'],
-  ['Lucky you, 7 new bugs!', 'Seven new bugs. One for each day.']
-];
-
-function repliesForFix(count) {
-  const result = `${count} new bug${count === 1 ? '' : 's'}`;
-  return [
-    ...splitReplies[count],
-    `You fixed one. I found ${result}.`,
-    `So, ${result}. As planned, right?`,
-    `Great, ${result}. Updating my résumé.`,
-    ...fixReplies
-  ];
-}
-
+const reportHeadings = {
+  walk: ['Unscheduled visitor', 'Found in the wild', 'Routine patrol interrupted'],
+  panic: ['Escape plan failed', 'Caught in the act', 'Running from responsibility'],
+  look: ['Counter-surveillance', 'Spying on the hunter', 'Reconnaissance interrupted'],
+  sleep: ['Do not disturb', 'Dormant threat', 'Sleeping on the job'],
+  chill: ['Risk acceptance in progress', 'Unbothered and unpatched', 'On a permanent break'],
+  drink: ['Unpatched and hydrated', 'Refreshment interrupted', 'Liquid courage'],
+  eat: ['Caught eating the evidence', 'Snack time interrupted', 'Unauthorized cookie access'],
+  shower: ['Trying to come clean', 'Evidence rinse in progress', 'Clean bug, dirty record'],
+  exhausted: ['Out of sprint', 'Stamina limit exceeded', 'Performance issue reproduced']
+};
 const verdicts = [
   ['Closed as duplicate', 'Thanks for confirming we still haven’t fixed this.'],
   ['Third-party bug', 'The feature is ours. The bug is theirs.'],
@@ -81,7 +39,7 @@ const verdicts = [
   ['Under legal review', 'Our lawyers are checking whether it’s cheaper to sue you.'],
   ['Automated rejection', 'Your report was rejected by our AI with 42% confidence and 0% understanding.'],
   ['Closed due to inactivity', 'We took four months to reply. You had the weekend.'],
-  ['Single root cause', 'The same bug affects  endpoints. We’ll pay for one.'],
+  ['Single root cause', 'The same bug affects multiple endpoints. We’ll pay for one.'],
   ['Unsupported version', 'We stopped supporting that version. We still run it, though.'],
   ['Non-default configuration', 'Disabled by default. Enabled in step two of our installation guide.'],
   ['Publicly available information', 'Well, it’s public now.'],
@@ -102,6 +60,16 @@ const radius = 30;
 const dodgeDistance = 95;
 const clamp = (n, extent, margin = radius) => Math.max(margin, Math.min(n, extent - margin));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function shuffled(values, previous) {
+  const bag = [...values];
+  for (let index = bag.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [bag[index], bag[other]] = [bag[other], bag[index]];
+  }
+  if (bag.length > 1 && bag.at(-1) === previous) [bag[0], bag[bag.length - 1]] = [bag.at(-1), bag[0]];
+  return bag;
+}
 
 function escapeGoal(bug, pointer) {
   const away = Math.atan2(bug.y - pointer.y, bug.x - pointer.x);
@@ -143,113 +111,364 @@ function render({ button, x, y, facing }) {
 
 // Move the beetle itself along the arc so a midair catch uses its actual position.
 function jump(bug, now) {
-  const { x, y, start } = bug.jump;
-  const t = clamp((now - start - 80) / 440, 1, 0);
-  const height = Math.min(68, Math.max(0, y - 100));
-  bug.x = x + bug.facing * 90 * t;
-  bug.y = y - 4 * height * t * (1 - t);
+  const { x, y, start, duration, height, travelX, travelY, style } = bug.jump;
+  const t = clamp((now - start - 70) / duration, 1, 0);
+  const phase = style === 'double-hop' ? (t < .6 ? t / .6 : (t - .6) / .4) : t;
+  const lift = style === 'double-hop' && t >= .6 ? height * .42 : height;
+  bug.x = clamp(x + travelX * t, innerWidth);
+  bug.y = clamp(y + travelY * t - 4 * lift * phase * (1 - phase), innerHeight);
+  bug.button.style.rotate = style === 'tumble' ? `${bug.facing * 360 * t}deg` : '';
   bug.button.style.scale = t < 1 ? Math.min(1, t * 3) : '';
   render(bug);
-  if (t === 1) bug.jump = null;
+  if (t === 1) {
+    bug.jump = null;
+    bug.button.style.rotate = '';
+  }
 }
 
-export function createColony({ react, reducedMotion, bugSprite }) {
+export function createColony({ react, reducedMotion, pointer: sharedPointer, toxicProbability = .1,
+  bugSprite, createBugHunt, createToxicBugs }) {
   const report = document.querySelector('.bug-report');
   const bugs = new Set();
-  let pointer, frame, lastTime, caught;
+  const interactions = new Set();
+  const motionBags = new Map();
+  const lastMotions = new Map();
+  let pointer, frame, lastTime, caught, presencePending = false, clearingReport = false;
   let nextShell = 0;
+  const hunt = createBugHunt({ reducedMotion, pointer: sharedPointer });
+  const toxic = createToxicBugs({
+    bugs, pointer: () => pointer, reducedMotion, hunt, pose, render, stopInteraction,
+    probability: toxicProbability,
+    onCarryStart: () => react('toxic-caught'),
+    onCarryEnd: () => react('toxic-escaped'),
+    canGrab: () => !document.hidden && document.hasFocus() && !document.querySelector('dialog[open]') &&
+      !document.documentElement.classList.contains('swarm-active')
+  });
 
   function pose(bug, activity, duration) {
     bug.remaining = duration;
-    if (bug.button.dataset.activity === activity) return;
+    if (bug.button.dataset.activity === activity &&
+        bug.button.firstElementChild?.dataset.toxic === (bug.toxic ? 'true' : undefined)) return;
     bug.button.dataset.activity = activity;
-    bug.button.replaceChildren(bugSprite(activity));
+    bug.button.replaceChildren(bugSprite(activity, { toxic: Boolean(bug.toxic) }));
   }
 
-  function onCatch(bug) {
+  function syncPresence() {
+    if (presencePending) return;
+    presencePending = true;
+    queueMicrotask(() => {
+      presencePending = false;
+      const count = bugs.size + (caught ? 1 : 0);
+      hunt.presence(count);
+      const listen = count ? 'addEventListener' : 'removeEventListener';
+      window[listen]('resize', fitViewport);
+      window[listen]('blur', losePointer);
+      document.documentElement[listen]('pointerleave', losePointer);
+      for (const type of ['pointermove', 'pointerover', 'pointerdown']) document[listen](type, observe);
+    });
+  }
+
+  function fitViewport() {
+    for (const bug of [...bugs, ...(caught ? [caught] : [])]) {
+      if (bug.leaving && bug !== caught) {
+        const bounds = bug.button.getBoundingClientRect();
+        if (bounds.right <= 0 || bounds.left >= innerWidth || bounds.bottom <= 0 || bounds.top >= innerHeight) {
+          remove(bug);
+          continue;
+        }
+        if (bug.exit !== 'drop') {
+          bug.goal.x = bug.goal.x < 0 ? -radius - 1 : innerWidth + radius + 1;
+        }
+        continue;
+      }
+      // Preserve the spread of a group instead of piling it onto the new edge.
+      const scaleX = innerWidth / bug.viewport.width;
+      const scaleY = innerHeight / bug.viewport.height;
+      stopInteraction(bug);
+      bug.x = clamp(bug.x * scaleX, innerWidth);
+      bug.y = clamp(bug.y * scaleY, innerHeight);
+      bug.viewport = { width: innerWidth, height: innerHeight };
+      if (bug.goal) {
+        bug.goal.x = clamp(bug.goal.x * scaleX, innerWidth);
+        bug.goal.y = clamp(bug.goal.y * scaleY, innerHeight);
+      }
+      // Old launch/split transforms contain pixels from the previous viewport.
+      // Settle them now so a later frame cannot send the beetle off screen again.
+      bug.jump = null;
+      bug.arriving = false;
+      bug.button.getAnimations().forEach(animation => animation.cancel());
+      bug.button.style.scale = '';
+      bug.button.style.rotate = '';
+      bug.checkAt = 0;
+      render(bug);
+    }
+  }
+
+  function motion(kind, choices) {
+    if (!motionBags.get(kind)?.length) motionBags.set(kind, shuffled(choices, lastMotions.get(kind)));
+    const selected = motionBags.get(kind).pop();
+    lastMotions.set(kind, selected);
+    return selected;
+  }
+
+  function stopInteraction(bug) {
+    const meeting = bug.interaction;
+    if (!meeting) return;
+    meeting.gift?.remove();
+    interactions.delete(meeting);
+    for (const partner of [meeting.from, meeting.to]) {
+      partner.interaction = null;
+      delete partner.button.dataset.interaction;
+      partner.socialWait = 8 + Math.random() * 8;
+      partner.goal = null;
+      pose(partner, 'walk', .8);
+    }
+  }
+
+  function meet(bug) {
+    if (bug.socialWait > 0 || Math.random() >= .3) return false;
+    const other = [...bugs].find(candidate => candidate !== bug && !candidate.interaction &&
+      !candidate.jump && !candidate.arriving && !candidate.leaving && !candidate.exhausted && !candidate.fleeing && !candidate.toxic &&
+      !candidate.button.matches(':focus, :active') && candidate.socialWait <= 0 &&
+      distance(bug, candidate) >= 60 && distance(bug, candidate) <= 140 &&
+      (!pointer || distance(pointer, candidate) >= dodgeDistance));
+    if (!other) return false;
+    const kind = motion('meeting', ['inspect', 'snack']);
+    const meeting = { from: bug, to: other, kind, elapsed: 0 };
+    for (const [partner, facing] of [[bug, Math.sign(other.x - bug.x) || 1], [other, Math.sign(bug.x - other.x) || -1]]) {
+      partner.interaction = meeting;
+      partner.goal = null;
+      partner.facing = facing;
+      const peer = partner === bug ? other : bug;
+      const angle = Math.atan2(peer.y - partner.y, Math.abs(peer.x - partner.x)) * 180 / Math.PI;
+      partner.button.style.setProperty('--look-angle', `${Math.max(-30, Math.min(30, angle))}deg`);
+      partner.button.dataset.interaction = kind;
+      pose(partner, kind === 'inspect' ? 'look' : 'chill', Infinity);
+      render(partner);
+    }
+    if (kind === 'snack') {
+      pose(bug, 'eat', Infinity);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '77 49 40 40');
+      const snack = bugSprite('eat').querySelector('.bug-snack');
+      snack.removeAttribute('class');
+      svg.append(snack);
+      const gift = document.createElement('span');
+      gift.className = 'bug-gift';
+      gift.setAttribute('aria-hidden', 'true');
+      gift.append(svg);
+      gift.style.translate = `${bug.x - 10}px ${bug.y - 10}px`;
+      document.body.append(gift);
+      meeting.gift = gift;
+    }
+    interactions.add(meeting);
+    return true;
+  }
+
+  function updateInteractions(dt) {
+    for (const meeting of interactions) {
+      if ([meeting.from, meeting.to].some(bug => bug.button.matches(':focus, :active') ||
+          pointer && distance(pointer, bug) < dodgeDistance)) {
+        stopInteraction(meeting.from);
+        continue;
+      }
+      meeting.elapsed += dt;
+      if (meeting.gift) {
+        const t = Math.min(1, meeting.elapsed / .9);
+        meeting.gift.style.translate = `${meeting.from.x + (meeting.to.x - meeting.from.x) * t - 10}px ${meeting.from.y + (meeting.to.y - meeting.from.y) * t - Math.sin(Math.PI * t) * 28 - 10}px`;
+        meeting.gift.style.rotate = `${t * 180}deg`;
+        if (t === 1) {
+          meeting.gift.remove();
+          meeting.gift = null;
+          pose(meeting.from, 'chill', Infinity);
+          pose(meeting.to, 'eat', Infinity);
+        }
+      }
+      if (meeting.elapsed >= 2.8) stopInteraction(meeting.from);
+    }
+  }
+
+  function onCatch(bug, activity = bug.button.dataset.activity || 'walk') {
     const [title, reason] = bug.verdict;
+    const headings = reportHeadings[activity] || reportHeadings.walk;
+    if (!bug.reportContexts.has(activity)) {
+      bug.reportContexts.set(activity, headings[Math.floor(Math.random() * headings.length)]);
+    }
     caught = bug;
     const specimen = report.querySelector('.bug-specimen');
     specimen.style.setProperty('--bug-shell', bug.shell);
-    specimen.replaceChildren(bugSprite(bug.button.dataset.activity));
+    specimen.toggleAttribute('data-toxic', Boolean(bug.toxic));
+    specimen.replaceChildren(bugSprite(activity, { toxic: Boolean(bug.toxic) }));
+    report.querySelector('[data-bug-report-context]').textContent = bug.reportContexts.get(activity);
     report.querySelector('h2').textContent = title;
     report.querySelector('p').textContent = reason;
     report.showModal();
+    syncPresence();
   }
 
   report.addEventListener('close', () => {
-    const { x, y, shell, verdict } = caught;
+    if (clearingReport || !caught) {
+      clearingReport = false;
+      report.returnValue = '';
+      return;
+    }
+    const previousBug = caught;
+    const { x, y, shell, verdict, reportContexts } = previousBug;
     caught = undefined;
     if (report.returnValue === 'fix') {
+      hunt.fixed();
       const count = Math.floor(Math.random() * 8);
       if (!reducedMotion.matches) puff(x, y);
       release(x, y, { split: true, count });
-      react(repliesForFix(count));
+      react('bug-fixed', { count });
     } else if (report.returnValue === 'feed') {
-      const snack = bugSprite('panic');
+      hunt.fed();
+      const snack = bugSprite('panic', { toxic: Boolean(previousBug.toxic) });
       snack.style.setProperty('--bug-shell', shell);
-      react(feedReplies, { snack });
-    } else release(x, y, { shell, verdict });
+      react('bug-fed', { snack, immediate: true });
+    } else release(x, y, { shell, verdict, reportContexts, resume: previousBug });
     report.returnValue = '';
+    syncPresence();
   });
 
   function remove(bug) {
+    // Removing a focused button can synchronously blur it in Chromium. Its
+    // deferred expiry handler may call us again before DOM removal finishes.
+    if (!bugs.delete(bug)) return;
+    toxic.remove(bug);
+    stopInteraction(bug);
+    if (bug.expiresAt !== undefined) {
+      bug.life = Math.max(0, (bug.expiresAt - performance.now()) / 1000);
+      delete bug.expiresAt;
+    }
     clearTimeout(bug.timer);
     bug.button.remove();
-    bugs.delete(bug);
+    syncPresence();
     if (bugs.size) return;
-    document.removeEventListener('pointermove', observe);
     cancelAnimationFrame(frame);
     frame = pointer = lastTime = undefined;
   }
 
   function observe(event) {
-    if (event.pointerType !== 'mouse') return;
-    const previous = pointer;
-    pointer = { x: event.clientX, y: event.clientY };
-    for (const bug of bugs) {
-      // One short dash on approach. Closing the last few pixels always wins.
-      const gap = distance(pointer, bug);
-      if (!previous || bug.jump || bug.leaving || bug.button.dataset.activity !== 'walk' ||
-          distance(previous, bug) < dodgeDistance || gap >= dodgeDistance || gap < 35 || bug.button.matches(':focus')) continue;
-      pose(bug, 'panic', 0.6);
-      bug.goal = escapeGoal(bug, pointer);
-      bug.fleeing = true;
+    if (sharedPointer) sharedPointer.type = event.pointerType;
+    if (event.pointerType !== 'mouse') {
+      pointer = undefined;
+      return;
     }
+    pointer = { x: event.clientX, y: event.clientY };
+  }
+
+  function losePointer() {
+    pointer = undefined;
+    // Keep the coordinates for a stationary-mouse reload, but do not pursue a
+    // cursor that has left the page until another pointer event brings it back.
+    if (sharedPointer) sharedPointer.type = 'unknown';
+  }
+
+  function stopFleeing(bug) {
+    bug.fleeing = false;
+    delete bug.button.dataset.fleeing;
+    bug.button.style.removeProperty('--bug-run-step');
+  }
+
+  function moveToward(bug, dt, speed) {
+    const progress = Math.min(1, speed * dt / (distance(bug, bug.goal) || 1));
+    const facing = Math.sign(bug.goal.x - bug.x) || bug.facing;
+    bug.facing = bug.exit === 'moonwalk' ? -facing : facing;
+    bug.x += (bug.goal.x - bug.x) * progress;
+    bug.y += (bug.goal.y - bug.y) * progress;
+    if (progress === 1) bug.remaining = 0;
+    if (!bug.leaving) {
+      bug.x = clamp(bug.x, innerWidth);
+      bug.y = clamp(bug.y, innerHeight);
+    }
+    render(bug);
+  }
+
+  function depart(bug) {
+    stopInteraction(bug);
+    stopFleeing(bug);
+    bug.leaving = true;
+    bug.exit = motion('exit', ['scurry', 'moonwalk', 'drop']);
+    bug.button.dataset.departure = bug.exit;
+    bug.exitVelocity = -55;
+    bug.goal = { x: bug.x < innerWidth / 2 ? -radius - 1 : innerWidth + radius + 1, y: bug.y };
+    pose(bug, bug.exit === 'moonwalk' ? 'walk' : 'panic', 5);
   }
 
   function advance(bug, dt) {
     const { button } = bug;
-    if (button.matches(':focus, :active') || report.open) return;
+    if (button.matches(':focus, :active')) return;
     bug.life -= dt;
-    if (bug.life > 0 && pointer && !button.style.pointerEvents && distance(pointer, bug) < radius) return;
-    bug.remaining -= dt;
-    if (!bug.leaving && bug.life <= 0) {
-      bug.leaving = true;
-      bug.goal = { x: bug.x < innerWidth / 2 ? -radius : innerWidth + radius, y: bug.y };
-      pose(bug, 'panic', 2);
-    } else if (bug.remaining <= 0) {
-      if (bug.leaving) return remove(bug);
-      if (bug.fleeing && (button.dataset.activity === 'panic' || distance(pointer, bug) < dodgeDistance)) {
-        if (distance(pointer, bug) < dodgeDistance || distance(bug, bug.goal) < 1) bug.goal = escapeGoal(bug, pointer);
-        pose(bug, 'walk', 3);
-      } else if (bug.goal) {
-        bug.fleeing = false;
+    if (toxic.controls(bug)) return;
+    if (bug.toxic && bug.life <= 0 && !bug.leaving) depart(bug);
+    bug.socialWait -= dt;
+    const nearby = pointer && distance(pointer, bug) < dodgeDistance;
+    if (bug.exhausted) {
+      bug.recovery -= dt;
+      if (bug.recovery > 0 || pointer && distance(pointer, bug) < dodgeDistance * 1.6) return;
+      bug.exhausted = false;
+      bug.capacity = 4 + Math.random() * 5;
+      bug.stamina = bug.capacity;
+      pose(bug, 'walk', .8);
+    }
+    if (!bug.leaving && nearby) {
+      stopInteraction(bug);
+      bug.fleeing = true;
+      button.dataset.fleeing = 'true';
+      bug.stamina = Math.max(0, bug.stamina - dt);
+      const energy = bug.stamina / bug.capacity;
+      button.style.setProperty('--bug-run-step', `${.18 + (1 - energy) * .55}s`);
+      if (bug.stamina === 0) {
+        stopFleeing(bug);
+        bug.exhausted = true;
+        bug.recovery = 4 + Math.random() * 3;
         bug.goal = null;
-        pose(bug, activities[Math.floor(Math.random() * activities.length)], 3 + Math.random());
+        button.style.pointerEvents = '';
+        pose(bug, 'exhausted', Infinity);
       } else {
-        bug.goal = pointer && Math.random() < 0.6 ? pointer : { x: Math.random() * innerWidth, y: Math.random() * innerHeight };
+        pose(bug, 'panic', Infinity);
+        bug.goal = escapeGoal(bug, pointer);
+        moveToward(bug, dt, 25 + energy * 155);
+      }
+      return;
+    }
+    if (bug.fleeing) {
+      stopFleeing(bug);
+      pose(bug, 'walk', 2);
+    }
+    if (bug.interaction) return;
+    if (bug.life <= 0 && !bug.leaving) depart(bug);
+    if (bug.leaving) {
+      if (bug.exit === 'drop') {
+        bug.exitVelocity += 620 * dt;
+        bug.y += bug.exitVelocity * dt;
+        bug.x += bug.facing * 35 * dt;
+        button.style.rotate = `${bug.exitVelocity * .18}deg`;
+        render(bug);
+        if (bug.y > innerHeight + radius * 2) remove(bug);
+      } else {
+        moveToward(bug, dt, Math.max(180, innerWidth / 3));
+        if (distance(bug, bug.goal) < 1) remove(bug);
+      }
+      return;
+    }
+    bug.remaining -= dt;
+    if (bug.remaining <= 0) {
+      if (meet(bug)) return;
+      if (bug.goal) {
+        bug.goal = null;
+        if (!bug.idleBag.length) bug.idleBag = shuffled(activities, bug.lastIdle);
+        bug.lastIdle = bug.idleBag.pop();
+        pose(bug, bug.lastIdle, 3 + Math.random());
+      } else {
+        bug.goal = pointer && Math.random() < 0.6 ? { x: pointer.x, y: pointer.y } : { x: Math.random() * innerWidth, y: Math.random() * innerHeight };
         pose(bug, 'walk', 3 + Math.random() * 2);
       }
     }
 
     if (bug.goal) {
-      const speed = bug.leaving ? Math.max(180, innerWidth / 3) : (button.dataset.activity === 'panic' ? 160 : 62);
-      const progress = Math.min(1, speed * dt / (distance(bug, bug.goal) || 1));
-      bug.facing = Math.sign(bug.goal.x - bug.x) || bug.facing;
-      bug.x += (bug.goal.x - bug.x) * progress;
-      bug.y += (bug.goal.y - bug.y) * progress;
-      if (progress === 1) bug.remaining = 0;
+      moveToward(bug, dt, 62);
     } else if (pointer && button.dataset.activity === 'look') {
       const angle = Math.atan2(pointer.y - bug.y, Math.abs(pointer.x - bug.x)) * 180 / Math.PI;
       bug.facing = Math.sign(pointer.x - bug.x) || bug.facing;
@@ -265,14 +484,20 @@ export function createColony({ react, reducedMotion, bugSprite }) {
   function tick(now) {
     const dt = Math.min((now - (lastTime ?? now)) / 1000, 0.05);
     lastTime = now;
+    if (sharedPointer) pointer = sharedPointer.type === 'mouse' && Number.isFinite(sharedPointer.x) &&
+      Number.isFinite(sharedPointer.y) ? sharedPointer : undefined;
+    toxic.update(dt);
+    updateInteractions(dt);
     for (const bug of bugs) {
       if (now >= bug.checkAt) {
-        // Keep moving across cards and code, but let clicks through to controls.
-        bug.button.style.pointerEvents = overControl(bug) ? 'none' : '';
+        // Moving bugs let page controls through. Resting bugs remain catchable.
+        bug.button.style.pointerEvents = !bug.exhausted && overControl(bug) ? 'none' : '';
         bug.checkAt = now + 120;
       }
-      if (bug.jump) jump(bug, now);
-      else advance(bug, dt);
+      if (bug.jump) {
+        if (!bug.button.matches(':focus, :active')) jump(bug, now);
+        else bug.jump.start += dt * 1000;
+      } else if (!bug.arriving) advance(bug, dt);
     }
     if (bugs.size) frame = requestAnimationFrame(tick);
   }
@@ -294,8 +519,8 @@ export function createColony({ react, reducedMotion, bugSprite }) {
     release(spot.x, spot.y, { peek: true });
   }
 
-  function release(x, y, { split = false, count = 1, peek = false, shell, verdict, source } = {}) {
-    if (source) react(escapeReplies, { onlyIfIdle: true });
+  function release(x, y, { split = false, count = 1, peek = false, shell, verdict, reportContexts, source, resume } = {}) {
+    if (source) react('bug-released', { onlyIfIdle: true });
     // Stationary beetles would otherwise stack up directly below the emoji.
     if (source && reducedMotion.matches && bugs.size) ({ x, y } = openSpot(false));
     const spread = split && count > 1 ? Math.min(40 + (count - 2) * 8, innerWidth / 2 - radius, innerHeight / 2 - radius) : 0;
@@ -311,27 +536,59 @@ export function createColony({ react, reducedMotion, bugSprite }) {
       button.type = 'button';
       button.className = 'escaped-bug';
       button.setAttribute('aria-label', 'Catch escaped bug');
+      const capacity = resume?.capacity ?? 4 + Math.random() * 5;
       const bug = {
         x: clamp(center + offsetX, innerWidth), y: clamp(centerY + offsetY, innerHeight),
         shell: shell || shells[nextShell++ % shells.length],
         verdict: verdict ?? verdicts[Math.floor(Math.random() * verdicts.length)],
-        facing, button, life: 19 + Math.random() * 6, checkAt: 0,
+        reportContexts: reportContexts ?? new Map(),
+        capacity, stamina: resume?.stamina ?? capacity, idleBag: resume?.idleBag ?? [],
+        lastIdle: resume?.lastIdle, socialWait: resume?.socialWait ?? 4 + Math.random() * 5,
+        exhausted: resume?.exhausted, recovery: resume?.recovery,
+        facing, button, life: resume?.life ?? 19 + Math.random() * 6, checkAt: 0,
+        viewport: { width: innerWidth, height: innerHeight },
         goal: { x: clamp(center + facing * 230, innerWidth), y: clamp(centerY + Math.random() * 220 - 110, innerHeight) }
       };
       button.style.setProperty('--bug-shell', bug.shell);
       button.addEventListener('click', () => {
+        const activity = button.dataset.activity;
+        const bounds = button.getBoundingClientRect();
+        bug.x = bounds.x + bounds.width / 2;
+        bug.y = bounds.y + bounds.height / 2;
         remove(bug);
-        onCatch(bug);
+        onCatch(bug, activity);
       });
       if (reducedMotion.matches) {
-        pose(bug, peek ? 'look' : 'chill');
+        pose(bug, bug.exhausted ? 'exhausted' : peek ? 'look' : 'chill');
+        bug.expiresAt = performance.now() + bug.life * 1000;
         bug.timer = setTimeout(() => {
           if (button.matches(':focus')) button.addEventListener('blur', () => remove(bug), { once: true });
           else remove(bug);
         }, bug.life * 1000);
       } else {
         if (source) {
-          bug.jump = { x: bug.x, y: bug.y, start: performance.now() };
+          const style = motion('arrival', ['hop', 'double-hop', 'tumble']);
+          const launchAngle = Math.random() * Math.PI * 2;
+          const travel = 65 + Math.random() * 35;
+          let travelX = Math.cos(launchAngle) * travel;
+          let travelY = Math.sin(launchAngle) * travel;
+          // Bounce an outward launch inward when the emoji is near an edge.
+          if (bug.x + travelX < radius || bug.x + travelX > innerWidth - radius) travelX *= -1;
+          if (bug.y + travelY < radius || bug.y + travelY > innerHeight - radius) travelY *= -1;
+          const landingX = clamp(bug.x + travelX, innerWidth);
+          const landingY = clamp(bug.y + travelY, innerHeight);
+          travelX = landingX - bug.x;
+          travelY = landingY - bug.y;
+          bug.facing = Math.sign(travelX) || bug.facing;
+          bug.goal = {
+            x: clamp(landingX + travelX / travel * 230, innerWidth),
+            y: clamp(landingY + travelY / travel * 230, innerHeight)
+          };
+          button.dataset.arrival = style;
+          bug.jump = { x: bug.x, y: bug.y, start: performance.now(), style,
+            duration: 440 + Math.random() * 180,
+            height: Math.min(48 + Math.random() * 30, Math.max(0, Math.min(bug.y, landingY) - radius)),
+            travelX, travelY };
           button.style.scale = 0;
           source.animate([
             { scale: '1' },
@@ -341,25 +598,46 @@ export function createColony({ react, reducedMotion, bugSprite }) {
             { scale: '1' }
           ], { duration: 460, easing: 'ease-in-out' });
         }
-        if (peek) {
+        if (bug.exhausted) {
+          bug.goal = null;
+          pose(bug, 'exhausted', Infinity);
+        } else if (peek) {
           bug.goal = null;
           pose(bug, 'look', 2.2);
         } else pose(bug, 'walk', 3.5);
-        document.addEventListener('pointermove', observe);
         frame ??= requestAnimationFrame(tick);
       }
       render(bug);
       bugs.add(bug);
       document.body.append(button);
+      toxic.enroll(bug, { resume });
       if (split && !reducedMotion.matches) {
-        button.animate([
+        bug.arriving = true;
+        const arrival = button.animate([
           { transform: `translate(${x - bug.x}px, ${y - bug.y}px) scale(.2)` },
           { transform: 'translateY(-28px) scale(1.08)', offset: .55 },
           { transform: 'translateY(0) scale(1)' }
         ], { duration: 460, easing: 'ease-out' });
+        const arrived = () => { bug.arriving = false; };
+        arrival.finished.then(arrived, arrived);
       }
     }
+    syncPresence();
   }
 
-  return { release, visit, clear: () => bugs.forEach(remove) };
+  function clear() {
+    toxic.clear();
+    if (caught) {
+      caught = undefined;
+      if (report.open) {
+        clearingReport = true;
+        report.close();
+      }
+    }
+    bugs.forEach(bug => remove(bug));
+    hunt.clear();
+    syncPresence();
+  }
+
+  return { release, visit, clear };
 }

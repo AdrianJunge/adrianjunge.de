@@ -45,6 +45,7 @@
 .landing-page h1 {
     font-size: clamp(2.7rem, 6vw, 4rem);
     line-height: 1;
+    overflow-wrap: anywhere;
 }
 
 .landing-page .landing-title-nowrap {
@@ -172,10 +173,18 @@
 
 .landing-page .landing-profile-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: 1.2rem;
     padding: 1.6rem 1.45rem 1.8rem;
+    padding-inline: min(1.45rem, 6vw);
     text-align: center;
+}
+
+.landing-page .landing-doge,
+.landing-page .landing-profile-link,
+.landing-page .doge-face {
+    max-width: 100%;
 }
 
 .landing-page .landing-profile-link {
@@ -209,7 +218,8 @@
     position: relative;
     z-index: 1;
     width: 8.5rem;
-    height: 8.5rem;
+    max-width: 100%;
+    height: auto;
     margin: 0;
     border: 0;
     border-radius: var(--radius-ui);
@@ -217,13 +227,16 @@
 }
 
 .landing-page .landing-affiliation-links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
 }
 
 .landing-page .landing-affiliation-link {
     display: flex;
+    flex: 1 1 calc(50% - .375rem);
+    flex-wrap: wrap;
+    min-width: min(100%, 6rem);
     align-items: center;
     justify-content: center;
     gap: 0.7rem;
@@ -244,8 +257,8 @@
 }
 
 .landing-page .landing-affiliation-link-pgp {
-    grid-column: 1 / -1;
-    justify-self: center;
+    flex: 0 1 auto;
+    margin-inline: auto;
     width: fit-content;
     max-width: 100%;
 }
@@ -303,7 +316,7 @@
 
 @media (max-width: 900px) {
     .landing-page .landing-hero-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .landing-page .landing-hero-copy {
@@ -332,6 +345,10 @@
 
     .landing-page h1 {
         font-size: 2rem;
+    }
+
+    .landing-page .landing-title-nowrap {
+        white-space: normal;
     }
 
     .landing-page .landing-metrics {
@@ -363,10 +380,6 @@
 
     .landing-page h1 {
         font-size: 2rem;
-    }
-
-    .landing-page .landing-title-nowrap {
-        white-space: normal;
     }
 
     .landing-page .landing-actions {

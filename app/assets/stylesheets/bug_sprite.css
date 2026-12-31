@@ -3,6 +3,7 @@
     --bug-ice: #bae6fd;
     --bug-mint: #83e4e6;
     --bug-blue: #79baff;
+    --bug-toxic: #b7e46f;
 }
 
 .bug-sprite {
@@ -16,6 +17,11 @@
     scale: var(--bug-facing, 1) 1;
 }
 
+.bug-sprite[data-toxic="true"] {
+    --bug-shell: var(--bug-toxic);
+    filter: drop-shadow(0 0 3px #b7e46f50);
+}
+
 /* Mirror the prompt back so it reads >_ in both directions. */
 .bug-prompt {
     transform-origin: 29px 48px;
@@ -27,9 +33,13 @@
     transform: rotate(var(--look-angle, -10deg));
 }
 
+.bug-sprite[data-pose="exhausted"] .bug-body {
+    transform: translateY(4px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .bug-sprite[data-pose="panic"] {
-        --bug-step: .26s;
+        --bug-step: var(--bug-run-step, .26s);
     }
 
     .bug-sprite:is([data-pose="walk"], [data-pose="panic"]) {
@@ -76,6 +86,16 @@
         transform-origin: 74px 66px;
         animation: bug-slurp 1.8s ease-in-out infinite;
     }
+
+    .bug-sprite[data-pose="exhausted"] {
+        .bug-body { animation: bug-pant .65s ease-in-out infinite; }
+        .bug-tongue { animation: bug-tongue .65s ease-in-out infinite; }
+        .bug-huff { animation: bug-huff .85s ease-out infinite; }
+        .bug-sweat { animation: bug-sweat 1.3s ease-in infinite; }
+    }
+
+    .bug-toxic-wisp { animation: bug-toxic-drift 2.8s ease-in-out infinite; }
+    .bug-toxic-wisp + .bug-toxic-wisp { animation-delay: -1.4s; }
 }
 
 /* The toes travel back on the ground, then swing up and forward. */
@@ -124,4 +144,29 @@
 
 @keyframes bug-slurp {
     45%, 70% { transform: rotate(-24deg); }
+}
+
+@keyframes bug-pant {
+    0%, 100% { transform: translateY(4px); }
+    45% { transform: translateY(6px); }
+}
+
+@keyframes bug-tongue {
+    45% { transform: translateY(2px); }
+}
+
+@keyframes bug-huff {
+    from { transform: translateX(0); opacity: .8; }
+    to { transform: translate(10px, -2px); opacity: 0; }
+}
+
+@keyframes bug-sweat {
+    0% { transform: translateY(-4px); opacity: 0; }
+    25%, 65% { opacity: 1; }
+    100% { transform: translateY(9px); opacity: 0; }
+}
+
+@keyframes bug-toxic-drift {
+    0%, 100% { transform: translateY(1px); opacity: .8; }
+    50% { transform: translateY(-4px); opacity: .35; }
 }
