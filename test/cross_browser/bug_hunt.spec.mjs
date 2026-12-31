@@ -56,19 +56,24 @@ test('a new bug interrupts the departing tally without resetting its totals', as
 
 test('the catcher and its pinch effect work inside a native dialog without intercepting its controls', async ({ page }) => {
   await fixture(page);
-  await page.clock.install();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2025-01-01T01:00:00Z'));
   await page.evaluate(() => { hunt.presence(1); document.querySelector('#modal').showModal(); });
   const button = page.getByRole('button', { name: 'Dialog control' });
   expect(await button.evaluate(node => getComputedStyle(node).cursor)).toContain('data:image/svg+xml');
-  await button.click();
+  await button.evaluate(node => node.addEventListener('pointerdown', event => {
+    window.__modalPinchPoint = { x: event.clientX, y: event.clientY };
+  }, { once: true }));
+  // Browsers round fractional click positions differently. Match the actual
+  // event, including clicks away from the button's geometric centre.
+  await button.click({ position: { x: 8.25, y: 8.75 } });
   expect(await button.evaluate(node => getComputedStyle(node).cursor)).toBe('none');
   await expect(page.locator('#modal .bug-hunt-stats')).toBeVisible();
   await expect(page.locator('#modal .bug-net-swing')).toHaveCount(1);
   const swing = await page.locator('.bug-net-swing').boundingBox();
-  const box = await button.boundingBox();
-  expect(swing.x + 17).toBeCloseTo(box.x + box.width / 2, 0);
-  expect(swing.y + 17).toBeCloseTo(box.y + box.height / 2, 0);
+  const point = await page.evaluate(() => window.__modalPinchPoint);
+  expect(swing.x + 17).toBeCloseTo(point.x, 1);
+  expect(swing.y + 17).toBeCloseTo(point.y, 1);
   expect(await page.evaluate(() => clicks)).toBe(1);
   await page.clock.runFor(430);
   await expect(page.locator('.bug-net-swing')).toHaveCount(0);

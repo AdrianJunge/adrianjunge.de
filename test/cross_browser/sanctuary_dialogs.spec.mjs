@@ -56,6 +56,14 @@ for (const kind of ['cookie', 'report']) {
 test('an overflowing bug report scrolls internally without moving the article at its boundary', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 320 });
   const before = await articlePosition(page);
+  // Exercise overflow independently of the random verdict and the patrol
+  // counters, which belong to the background page rather than the report.
+  await page.locator('.bug-report').evaluate(dialog => {
+    dialog.addEventListener('beforetoggle', event => {
+      if (event.newState !== 'open') return;
+      dialog.querySelector('p').textContent = 'Your report describes customer data returned by an endpoint that remains reachable in production. Please include each request and response, the affected account roles, the expected authorization checks and the observed result so that the triage team can reproduce the issue.';
+    }, { once: true });
+  });
   const report = await openDialog(page, 'report');
   expect(await report.evaluate(dialog => dialog.scrollHeight > dialog.clientHeight)).toBe(true);
   await report.evaluate(dialog => { dialog.scrollTop = 0; });
@@ -65,6 +73,7 @@ test('an overflowing bug report scrolls internally without moving the article at
   await expect.poll(() => report.evaluate(dialog => dialog.scrollTop)).toBeGreaterThan(0);
   expect(await page.evaluate(() => scrollY)).toBe(800);
   await report.evaluate(dialog => { dialog.scrollTop = dialog.scrollHeight; });
+  await expect(report.getByRole('button', { name: 'Feed Doge' })).toBeInViewport({ ratio: 1 });
   await page.mouse.wheel(0, 500);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => scrollY)).toBe(800);
