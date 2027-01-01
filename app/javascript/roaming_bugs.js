@@ -81,9 +81,11 @@ function escapeGoal(bug, pointer) {
   return destinations.reduce((best, point) => distance(point, pointer) > distance(best, pointer) ? point : best);
 }
 
-function overControl({ x, y }) {
-  return document.elementsFromPoint(x, y).some(node =>
-    node.matches('a, button:not(.escaped-bug), input, textarea, select, summary, [role="button"]'));
+function overControl({ x, y }, clearance = 0) {
+  const offsets = clearance ? [[0, 0], [-clearance, -clearance], [0, -clearance], [clearance, -clearance],
+    [-clearance, 0], [clearance, 0], [-clearance, clearance], [0, clearance], [clearance, clearance]] : [[0, 0]];
+  return offsets.some(([dx, dy]) => document.elementsFromPoint(x + dx, y + dy).some(node =>
+    node.matches('a, button:not(.escaped-bug), input, textarea, select, summary, [role="button"]')));
 }
 
 function puff(x, y) {
@@ -133,14 +135,17 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
   const interactions = new Set();
   const motionBags = new Map();
   const lastMotions = new Map();
+  const coarsePointer = matchMedia('(pointer: coarse)');
   let pointer, frame, lastTime, caught, presencePending = false, clearingReport = false;
   let nextShell = 0;
   const hunt = createBugHunt({ reducedMotion, pointer: sharedPointer });
   const toxic = createToxicBugs({
-    bugs, pointer: () => pointer, reducedMotion, hunt, pose, render, stopInteraction,
+    bugs, pointer: () => sharedPointer || pointer, reducedMotion, hunt, pose, render, stopInteraction,
+    overControl: point => overControl(point, radius),
     probability: toxicProbability,
     onCarryStart: () => react('toxic-caught'),
     onCarryEnd: () => react('toxic-escaped'),
+    onChallengeEnd: result => react(result === 'won' ? 'coup-won' : 'coup-lost'),
     canGrab: () => !document.hidden && document.hasFocus() && !document.querySelector('dialog[open]') &&
       !document.documentElement.classList.contains('swarm-active')
   });
@@ -179,6 +184,19 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
         if (bug.exit !== 'drop') {
           bug.goal.x = bug.goal.x < 0 ? -radius - 1 : innerWidth + radius + 1;
         }
+        continue;
+      }
+      if (innerWidth === bug.viewport.width && innerHeight === bug.viewport.height) continue;
+      if (coarsePointer.matches && innerWidth === bug.viewport.width) {
+        // Mobile browser bars change the height while scrolling. Keep the
+        // beetle and its motion in place, moving only a clipped target inward.
+        const y = clamp(bug.y, innerHeight);
+        if (bug.jump) bug.jump.y += y - bug.y;
+        bug.y = y;
+        if (bug.goal) bug.goal.y = clamp(bug.goal.y, innerHeight);
+        bug.viewport.height = innerHeight;
+        bug.checkAt = 0;
+        render(bug);
         continue;
       }
       // Preserve the spread of a group instead of piling it onto the new edge.
@@ -350,7 +368,10 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
   }
 
   function observe(event) {
-    if (sharedPointer) sharedPointer.type = event.pointerType;
+    if (sharedPointer) {
+      Object.assign(sharedPointer, { x: event.clientX, y: event.clientY, type: event.pointerType });
+      if (event.pointerType === 'touch') sharedPointer.touchAt = performance.now();
+    }
     if (event.pointerType !== 'mouse') {
       pointer = undefined;
       return;
@@ -358,11 +379,13 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
     pointer = { x: event.clientX, y: event.clientY };
   }
 
-  function losePointer() {
+  function losePointer(event) {
+    // Scrolling can end a touch pointer stream without losing its last target.
+    if (event.type === 'pointerleave' && event.pointerType !== 'mouse') return;
     pointer = undefined;
     // Keep the coordinates for a stationary-mouse reload, but do not pursue a
     // cursor that has left the page until another pointer event brings it back.
-    if (sharedPointer) sharedPointer.type = 'unknown';
+    if (sharedPointer) Object.assign(sharedPointer, { type: 'unknown', touchAt: 0 });
   }
 
   function stopFleeing(bug) {
@@ -497,9 +520,9 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
     toxic.update(dt);
     updateInteractions(dt);
     for (const bug of bugs) {
-      if (now >= bug.checkAt) {
+      if (toxic.challenging || now >= bug.checkAt) {
         // Moving bugs let page controls through. Resting bugs remain catchable.
-        bug.button.style.pointerEvents = !bug.exhausted && overControl(bug) ? 'none' : '';
+        bug.button.style.pointerEvents = !bug.exhausted && overControl(bug, toxic.challenging ? radius : 0) ? 'none' : '';
         bug.checkAt = now + 120;
       }
       if (bug.jump) {
@@ -559,6 +582,7 @@ export function createColony({ react, reducedMotion, pointer: sharedPointer, tox
       };
       button.style.setProperty('--bug-shell', bug.shell);
       button.addEventListener('click', () => {
+        if (toxic.tap(bug)) return;
         const activity = button.dataset.activity;
         const bounds = button.getBoundingClientRect();
         bug.x = bounds.x + bounds.width / 2;

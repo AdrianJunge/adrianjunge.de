@@ -52,3 +52,57 @@
 .escaped-bug[data-toxic-state="carrying"] {
     pointer-events: none;
 }
+
+/* The challenge marks the existing 60px button without changing its hit area. */
+.escaped-bug:is([data-toxic-state="challenge"], [data-toxic-state="challenge-hit"])::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 2px dashed #b7e46f;
+    border-radius: 50%;
+    background: #b7e46f1a;
+    box-shadow: 0 0 0 2px #102b43db;
+    pointer-events: none;
+}
+
+.escaped-bug[data-toxic-state="challenge"]:active::before { background: #b7e46f55; }
+.escaped-bug[data-toxic-state="challenge-hit"]::before { border-style: solid; border-color: #9aefba; background: #9aefba14; }
+.escaped-bug[data-toxic-state="challenge-hit"] .bug-sprite { opacity: .55; }
+
+.escaped-bug[data-toxic-state="challenge-hit"]::after {
+    content: "✓" / "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #174a32;
+    border-radius: 50%;
+    background: #d7ffe9;
+    color: #174a32;
+    font: 850 14px/1 system-ui, sans-serif;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .escaped-bug[data-toxic-state="challenge"]::before { animation: toxic-challenge-arrive .18s ease-out; }
+    .escaped-bug[data-toxic-state="challenge-hit"]::after { animation: toxic-challenge-arrive .22s ease-out; }
+    .escaped-bug[data-toxic-state="challenge-hit"] .bug-sprite { animation: toxic-challenge-pop .24s ease-out; }
+}
+
+@keyframes toxic-challenge-arrive {
+    from { opacity: 0; scale: .85; }
+}
+
+@keyframes toxic-challenge-pop {
+    0%, 100% { scale: 1; }
+    40% { scale: 1.12; }
+}
+
+@media (forced-colors: active) {
+    .escaped-bug:is([data-toxic-state="challenge"], [data-toxic-state="challenge-hit"])::before { border-color: Highlight; background: transparent; }
+    .escaped-bug[data-toxic-state="challenge-hit"]::after { border-color: CanvasText; background: Canvas; color: CanvasText; }
+}

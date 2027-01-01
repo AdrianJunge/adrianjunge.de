@@ -120,6 +120,21 @@ async function advance(page, seconds) {
   await page.evaluate(seconds => window.__toxicFixture.advance(seconds), seconds);
 }
 
+async function traceMotion(page, seconds, members) {
+  return page.evaluate(({ seconds, members }) => {
+    const s = window.__toxicFixture;
+    const positions = () => members.map(index => ({ x: s.all[index].x, y: s.all[index].y }));
+    const frames = [positions()];
+    for (let time = 0; time < seconds - .000001; time += .02) {
+      s.advance(Math.min(.02, seconds - time));
+      frames.push(positions());
+    }
+    return frames;
+  }, { seconds, members });
+}
+
+const displacement = (before, after) => Math.hypot(after.x - before.x, after.y - before.y);
+
 async function advanceUntil(page, condition, maximum) {
   const elapsed = await page.evaluate(({ condition, maximum }) => {
     const s = window.__toxicFixture;
@@ -415,7 +430,7 @@ test('a coordinated pack carries smoothly and repeats its discussion after natur
   expect(result.endReplies).toBe(3);
 });
 
-test('toxic bugs keep their warning pause without showing a patrol hint', async ({ page }) => {
+test('toxic warnings block capture without showing a patrol hint', async ({ page }) => {
   const bug = await nearbyColony(page);
   await bug.evaluate(button => button.blur());
   await page.clock.runFor(50);
@@ -451,11 +466,10 @@ test('toxic bugs have no swat API or stun state', async ({ page }) => {
 
 test('a caught toxic bug keeps its warning cooldown when the report is dismissed', async ({ page }) => {
   await fixture(page, { probability: 1 });
-  await page.evaluate(() => window.__toxicFixture.add());
+  await page.evaluate(() => window.__toxicFixture.add({ x: 360, y: 360 }));
   await advance(page, 9.2);
   await page.evaluate(() => {
     const s = window.__toxicFixture;
-    s.grabAllowed = false;
     const old = s.all[0];
     s.remove(old);
     s.add({ x: old.x, y: old.y, resume: old });
@@ -468,11 +482,174 @@ test('a caught toxic bug keeps its warning cooldown when the report is dismissed
   expect(resumed.hasStunState).toBe(false);
   const before = { x: resumed.x, y: resumed.y };
   await advance(page, 1);
-  const after = (await read(page)).bugs[1];
-  expect(after.x).toBe(before.x);
-  expect(after.y).toBe(before.y);
-  await advance(page, .5);
-  expect((await read(page)).bugs[1].state).toBe('hunting');
+  const after = await read(page);
+  expect(displacement(before, after.bugs[1])).toBeGreaterThan(30);
+  expect(displacement({ x: 480, y: 360 }, after.bugs[1])).toBeLessThan(43);
+  expect(after.bugs[1].cooldown).toBeGreaterThan(0);
+  expect(after.starts).toHaveLength(0);
+  await advanceUntil(page, { starts: 1 }, 1);
+});
+
+for (const change of ['conversion', 'removal', 'focus']) {
+  test(`a member ${change} preserves the moving pack's momentum`, async ({ page }) => {
+    await fixture(page, { probability: 1 });
+    await page.evaluate(() => {
+      const s = window.__toxicFixture;
+      const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0 };
+      s.add({ x: 150, y: 300, resume });
+      s.add({ x: 800, y: 500, resume });
+      s.add({ x: 450, y: 350, resume });
+    });
+    await advance(page, .4);
+    const before = await traceMotion(page, .02, [0, 1]);
+    await page.evaluate(change => {
+      const s = window.__toxicFixture;
+      if (change === 'conversion') s.add({ x: 90, y: 90,
+        resume: { toxic: false, toxicEligible: true, toxicIn: .02, toxicCooldown: 1.5 } });
+      if (change === 'removal') s.remove(s.all[2]);
+      if (change === 'focus') s.all[2].button.focus({ preventScroll: true });
+    }, change);
+    const frames = await traceMotion(page, .5, [0, 1]);
+    for (const index of [0, 1]) {
+      const precedingStep = displacement(before[0][index], before[1][index]);
+      expect(precedingStep).toBeGreaterThan(2);
+      expect(displacement(frames[0][index], frames[1][index])).toBeGreaterThan(precedingStep * .55);
+      expect(displacement(frames[0][index], frames.at(-1)[index])).toBeGreaterThan(30);
+      const jumps = frames.slice(1).map((frame, step) => displacement(frames[step][index], frame[index]));
+      expect(Math.max(...jumps)).toBeLessThan(4);
+    }
+    const result = await read(page);
+    expect(result.bugs.slice(0, 2).every(bug => bug.state === 'gathering')).toBe(true);
+    expect(result.starts).toHaveLength(0);
+    if (change === 'conversion') {
+      expect(result.bugs[3].toxic).toBe(true);
+      expect(result.bugs[3].cooldown).toBeGreaterThan(.9);
+      expect(displacement({ x: 90, y: 90 }, result.bugs[3])).toBeGreaterThan(30);
+    }
+    if (change === 'focus') await page.evaluate(() => window.__toxicFixture.all[2].button.blur());
+    await advanceUntil(page, { state: 'discussing' }, 6);
+    await advance(page, 1);
+    expect((await read(page)).starts).toHaveLength(0);
+    await advanceUntil(page, { starts: 1 }, 6);
+  });
+}
+
+test('joining, focusing and removing members preserve the existing gathering positions', async ({ page }) => {
+  await fixture(page, { probability: 1 });
+  await page.evaluate(() => {
+    const s = window.__toxicFixture;
+    const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0 };
+    const laggard = s.add({ x: 90, y: 90, resume });
+    s.pinned.set(laggard, { x: 90, y: 90 });
+    s.add({ x: 450, y: 350, resume });
+    s.add({ x: 505, y: 375, resume });
+  });
+  await advanceUntil(page, { state: 'gathering' }, .1);
+  await advance(page, 5);
+  const positions = (await read(page)).bugs.slice(1, 3);
+  for (const change of ['conversion', 'focus', 'blur', 'removal']) {
+    await page.evaluate(change => {
+      const s = window.__toxicFixture;
+      if (change === 'conversion') s.add({ x: 800, y: 500,
+        resume: { toxic: false, toxicEligible: true, toxicIn: .02, toxicCooldown: 1.5 } });
+      if (change === 'focus') s.all[0].button.focus({ preventScroll: true });
+      if (change === 'blur') s.all[0].button.blur();
+      if (change === 'removal') s.remove(s.all[0]);
+    }, change);
+    const frames = await traceMotion(page, .5, [1, 2]);
+    for (const frame of frames) {
+      for (const index of [0, 1]) expect(displacement(positions[index], frame[index]), change).toBeLessThan(6);
+    }
+    expect((await read(page)).starts).toHaveLength(0);
+  }
+  await advanceUntil(page, { state: 'discussing' }, 6);
+  await advance(page, 1);
+  expect((await read(page)).starts).toHaveLength(0);
+  await advanceUntil(page, { starts: 1 }, 6);
+});
+
+test('a member joining a discussion requires a fresh full discussion before the attack', async ({ page }) => {
+  await fixture(page, { probability: 1 });
+  await page.evaluate(() => {
+    const s = window.__toxicFixture;
+    const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0 };
+    s.add({ x: 450, y: 350, resume });
+    s.add({ x: 505, y: 375, resume });
+  });
+  await advanceUntil(page, { state: 'discussing' }, 3);
+  await advance(page, 1);
+  await page.evaluate(() => window.__toxicFixture.add({ x: 480, y: 360,
+    resume: { toxic: false, toxicEligible: true, toxicIn: .02, toxicCooldown: 1.5 } }));
+  await advance(page, .02);
+  expect((await read(page)).starts).toHaveLength(0);
+  await advanceUntil(page, { state: 'discussing' }, 6);
+  await advance(page, 1);
+  const discussing = await read(page);
+  expect(discussing.bugs.every(bug => bug.state === 'discussing')).toBe(true);
+  expect(discussing.starts).toHaveLength(0);
+  await advanceUntil(page, { starts: 1 }, .5);
+  expect((await read(page)).bugs.every(bug => bug.cooldown === 0)).toBe(true);
+});
+
+for (const change of ['removal', 'focus']) {
+  test(`a member ${change} preserves the discussion already in progress`, async ({ page }) => {
+    await fixture(page, { probability: 1 });
+    await page.evaluate(() => {
+      const s = window.__toxicFixture;
+      Object.assign(s.point, { x: 850, y: 600 });
+      const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0 };
+      s.add({ x: 150, y: 300, resume });
+      s.add({ x: 800, y: 500, resume });
+      s.add({ x: 450, y: 350, resume });
+    });
+    await advanceUntil(page, { state: 'discussing' }, 6);
+    await advance(page, 1);
+    await page.evaluate(change => {
+      const s = window.__toxicFixture;
+      if (change === 'removal') s.remove(s.all[0]);
+      else s.all[0].button.focus({ preventScroll: true });
+    }, change);
+    await advance(page, .24);
+    const result = await read(page);
+    expect(result.bugs.slice(1).every(bug => bug.state === 'hunting')).toBe(true);
+    expect(result.starts).toHaveLength(0);
+  });
+}
+
+test('a member joining hunters converges on the pointer without stopping their pursuit', async ({ page }) => {
+  await fixture(page, { probability: 1 });
+  await page.evaluate(() => {
+    const s = window.__toxicFixture;
+    Object.assign(s.point, { x: 850, y: 600 });
+    const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0 };
+    s.add({ x: 150, y: 300, resume });
+    s.add({ x: 200, y: 400, resume });
+  });
+  await advanceUntil(page, { state: 'hunting' }, 6);
+  await advance(page, .4);
+  const before = await traceMotion(page, .02, [0, 1]);
+  await page.evaluate(() => window.__toxicFixture.add({ x: 90, y: 90,
+    resume: { toxic: false, toxicEligible: true, toxicIn: .02, toxicCooldown: 1.5 } }));
+  const frames = await traceMotion(page, .5, [0, 1]);
+  for (const index of [0, 1]) {
+    const previousStep = displacement(before[0][index], before[1][index]);
+    expect(previousStep).toBeGreaterThan(2);
+    expect(displacement(frames[0][index], frames[1][index])).toBeGreaterThan(previousStep * .55);
+    expect(displacement({ x: 850, y: 600 }, frames.at(-1)[index])).toBeLessThan(
+      displacement({ x: 850, y: 600 }, frames[0][index]) - 30);
+    const jumps = frames.slice(1).map((frame, step) => displacement(frames[step][index], frame[index]));
+    expect(Math.max(...jumps)).toBeLessThan(4);
+  }
+  const result = await read(page);
+  expect(result.bugs.every(bug => bug.state === 'hunting')).toBe(true);
+  expect(result.bugs[2].cooldown).toBeGreaterThan(.9);
+  expect(displacement({ x: 90, y: 90 }, result.bugs[2])).toBeGreaterThan(30);
+  expect(result.starts).toHaveLength(0);
+  await advanceUntil(page, { state: 'discussing' }, 12);
+  await advance(page, 1);
+  expect((await read(page)).starts).toHaveLength(0);
+  await advanceUntil(page, { starts: 1 }, .5);
+  expect((await read(page)).captures[0]).toHaveLength(3);
 });
 
 test('a normal mouse click catches a toxic bug directly and dismissal resumes its pursuit', async ({ page }) => {
@@ -487,7 +664,7 @@ test('a normal mouse click catches a toxic bug directly and dismissal resumes it
   await expect(report).toBeHidden();
   await expect(bug).toHaveCount(1);
   await expect(bug).toHaveAttribute('data-toxic', 'true');
-  await page.evaluate(() => Object.assign(window.__toxicFixture.point, { x: 900, y: 620 }));
+  await page.mouse.move(900, 620);
   await page.clock.runFor(1800);
   await expect(bug).toHaveAttribute('data-toxic-state', 'hunting');
   await expect(bug).toHaveAttribute('data-activity', 'panic');

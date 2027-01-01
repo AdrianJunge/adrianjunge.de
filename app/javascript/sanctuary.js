@@ -138,6 +138,16 @@ const replyPools = {
   'toxic-escaped': [
     'much escape very temporary', 'pls stop feeding them confidence', 'escaped with most of your dignity',
     'next time hold the blunt end', 'back to pretending you are in charge', 'try keeping the tweezers this time'
+  ],
+  'coup-won': [
+    'Coup squashed. The bugs demand a recount.',
+    'Every bug tagged. I supervised from here.',
+    'The bug union has cancelled its victory parade.'
+  ],
+  'coup-lost': [
+    'The bug union wins. I knew I should have joined.',
+    'They regrouped. Their tiny meeting could have been an email.',
+    'The bugs won this round. Please keep that out of the report.'
   ]
 };
 const fixReplies = [
@@ -607,13 +617,34 @@ function rememberPointer(event) {
   pointer.x = event.clientX;
   pointer.y = event.clientY;
   pointer.type = event.pointerType;
+  if (event.pointerType === 'touch') pointer.touchAt = performance.now();
 }
 for (const type of ['pointerover', 'pointermove', 'pointerdown']) {
   window.addEventListener(type, rememberPointer, { capture: true, passive: true });
 }
 window.addEventListener('pagehide', () => {
-  if (pointer.type !== 'mouse') return;
-  try { sessionStorage.setItem('swarm-pointer', JSON.stringify([pointer.x, pointer.y])); } catch { /* Storage is optional. */ }
+  if (pointer.type === 'mouse') {
+    try { sessionStorage.setItem('swarm-pointer', JSON.stringify([pointer.x, pointer.y])); } catch { /* Storage is optional. */ }
+  }
+  forgetPointer();
+});
+
+// Native scrolling cancels Pointer Events. Passive Touch Events keep the
+// visual visitors informed without capturing a finger or changing gestures.
+function rememberTouch(event) {
+  const touch = event.touches[0];
+  if (touch) rememberPointer({ clientX: touch.clientX, clientY: touch.clientY, pointerType: 'touch' });
+}
+for (const type of ['touchstart', 'touchmove']) {
+  window.addEventListener(type, rememberTouch, { capture: true, passive: true });
+}
+function forgetPointer() {
+  pointer.type = 'unknown';
+  pointer.touchAt = 0;
+}
+window.addEventListener('blur', forgetPointer);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) forgetPointer();
 });
 
 async function swarm() {

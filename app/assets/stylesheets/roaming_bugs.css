@@ -32,6 +32,10 @@
 
 .escaped-bug:hover { filter: drop-shadow(0 0 4px #7dd3fc99); }
 
+@media (pointer: coarse) {
+    .escaped-bug { padding: 12px; }
+}
+
 .bug-gift {
     position: fixed;
     left: 0;

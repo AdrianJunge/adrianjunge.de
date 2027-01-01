@@ -115,24 +115,81 @@
 .bug-carry-message > * { display: block; }
 .bug-carry-message > span { margin-top: .15rem; color: #e4f8ff; font-size: .8rem; font-weight: 500; }
 
+.bug-challenge-overlay {
+    --bug-coup-color: #b7e46f;
+    position: fixed;
+    z-index: 1011;
+    top: var(--bug-hunt-message-top, calc(var(--top-taskbar-height, 4.35rem) + 5rem));
+    left: 50%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    display: grid;
+    gap: .45rem;
+    inline-size: min(22rem, calc(100vw - 1.5rem));
+    padding: .6rem .8rem;
+    border: 1px solid var(--bug-coup-color);
+    border-radius: var(--radius-ui-control, .75rem);
+    background: #102b43;
+    box-shadow: 0 .3rem 1rem #04162660;
+    color: #e4f8ff;
+    font: 500 .8rem/1.35 system-ui, sans-serif;
+    pointer-events: none;
+}
+
+.bug-challenge-status > * { display: block; }
+.bug-challenge-title { color: var(--bug-coup-color); font-size: .9rem; font-weight: 800; }
+.bug-challenge-instruction { margin-block-start: .12rem; text-wrap: pretty; }
+.bug-challenge-metrics { display: flex; justify-content: space-between; gap: .75rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.bug-challenge-time { white-space: nowrap; }
+
+.bug-challenge-progress {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: .35rem;
+    overflow: clip;
+    border: 0 solid;
+    border-radius: 1rem;
+    background: #041626;
+}
+
+.bug-challenge-progress::-webkit-progress-bar { background: transparent; }
+.bug-challenge-progress::-webkit-progress-value { border-radius: 1rem; background: var(--bug-coup-color); }
+.bug-challenge-progress::-moz-progress-bar { border-radius: 1rem; background: var(--bug-coup-color); }
+.bug-challenge-overlay[data-state="lost"] { --bug-coup-color: #ffd28d; }
+.bug-challenge-overlay[data-state="won"] { --bug-coup-color: #9aefba; }
+
+@media (forced-colors: active) {
+    .bug-challenge-overlay { border-color: CanvasText; background: Canvas; color: CanvasText; }
+    .bug-challenge-title { color: CanvasText; }
+    .bug-challenge-progress { background: Canvas; outline: 1px solid CanvasText; }
+    .bug-challenge-progress::-webkit-progress-value { background: Highlight; }
+    .bug-challenge-progress::-moz-progress-bar { background: Highlight; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .bug-hunt-stats { transition: opacity .24s ease-out; }
+    .bug-challenge-overlay { animation: bug-coup-arrive .16s ease-out; }
     .bug-net-carried { animation: bug-net-struggle .22s ease-in-out infinite alternate; }
 }
 
 @keyframes bug-net-struggle { from { rotate: -9deg; } to { rotate: 12deg; } }
+@keyframes bug-coup-arrive { from { opacity: 0; } }
 
 @media (max-width: 430px) {
     .bug-hunt-stats { gap: .3rem .6rem; padding: .45rem .65rem; font-size: .75rem; }
     .bug-hunt-name svg { width: 1.2rem; height: 1.2rem; }
     .bug-hunt-name { flex-basis: 100%; justify-content: center; padding-inline-end: 0; }
     .bug-hunt-tally + .bug-hunt-tally { padding-inline-start: .6rem; }
+    .bug-challenge-overlay { gap: .35rem; padding: .55rem .7rem; font-size: .75rem; }
+    .bug-challenge-title { font-size: .85rem; }
 }
 
 html.swarm-active .bug-hunt-stats, html.swarm-active .bug-net-swing,
 html.swarm-active .bug-carry-overlay, html.swarm-active .bug-net-return,
-.swarm-destroyed :is(.bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return) { display: none !important; }
+html.swarm-active .bug-challenge-overlay,
+.swarm-destroyed :is(.bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return, .bug-challenge-overlay) { display: none !important; }
 
 @media print {
-    .bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return { display: none !important; }
+    .bug-hunt-stats, .bug-net-swing, .bug-carry-overlay, .bug-net-return, .bug-challenge-overlay { display: none !important; }
 }

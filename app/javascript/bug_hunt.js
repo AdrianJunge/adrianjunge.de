@@ -16,16 +16,19 @@ function tweezers() {
 
 // A native cursor also remains visible in a modal dialog's top layer.
 const catcher = tweezers();
+// The patrol uses a hand icon when catching with touch.
+const touchTool = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="21" fill="#102b43" stroke="#b7e46f" stroke-width="2"/><path d="M10 24a14 14 0 0 1 14-14m14 14a14 14 0 0 1-14 14" fill="none" stroke="#7dd3fc" stroke-width="2"/><path d="M21 32l-5-7q-2-3 1-4l4 4V15q0-4 3-4t3 4v7q2-3 4 0 3-2 4 2l-1 8q-1 5-6 5h-2q-3 0-5-5Z" fill="#e4f8ff" stroke="#061a2e" stroke-width="1.7"/><path d="M10 10l-2-2m30 2 2-2M6 17l-2-1" fill="none" stroke="#b7e46f" stroke-width="2"/></g></svg>`;
 const storageKey = 'bug-hunt-counts';
 
 export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
   const root = document.documentElement;
   const media = reducedMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(any-hover: hover) and (any-pointer: fine)');
-  const pointer = { x: sharedPointer?.x ?? innerWidth / 2, y: sharedPointer?.y ?? innerHeight / 2, type: sharedPointer?.type || 'unknown' };
+  const pointer = { x: sharedPointer?.x ?? innerWidth / 2, y: sharedPointer?.y ?? innerHeight / 2, type: sharedPointer?.type || 'unknown', touchAt: sharedPointer?.touchAt };
   const swings = new Set();
   const pinchPoints = new WeakMap();
-  let count = 0, stats, hideTimer, carry, returning;
+  let count = 0, stats, hideTimer, carry, returning, challenge, challengeFeedback;
+  let viewportWidth = innerWidth;
   let suppressNextClick = false;
   let totals = { fixed: 0, fed: 0 };
   try {
@@ -41,6 +44,11 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
   const modal = () => [...document.querySelectorAll('dialog[open]')].findLast(dialog => dialog.matches(':modal'));
   const layer = () => modal() || document.body;
   const mouse = () => pointer.type === 'mouse' && finePointer.matches;
+  const recentTouch = () => {
+    const point = sharedPointer || pointer;
+    const age = performance.now() - point.touchAt;
+    return point.type === 'touch' && Number.isFinite(age) && age >= 0 && age <= 15000;
+  };
 
   function syncCursor() {
     root.classList.toggle('bug-net-active', count > 0 && mouse() && !document.hidden && !blocked());
@@ -49,7 +57,12 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
       return point && Math.hypot(pointer.x - point.x, pointer.y - point.y) <= 4;
     });
     root.classList.toggle('bug-catcher-pinching', count > 0 && overPinch && mouse() && !document.hidden && !blocked());
-    root.classList.toggle('bug-net-captured', Boolean(carry || returning) && !document.hidden && !blocked());
+    root.classList.toggle('bug-net-captured', Boolean(carry || returning) && mouse() && !document.hidden && !blocked());
+    const tool = mouse() ? 'mouse' : 'touch';
+    if (stats && stats.dataset.tool !== tool) {
+      stats.dataset.tool = tool;
+      stats.querySelector('.bug-hunt-name svg').outerHTML = tool === 'mouse' ? catcher : touchTool;
+    }
   }
 
   function placeStats() {
@@ -68,7 +81,8 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     stats.setAttribute('role', 'status');
     stats.setAttribute('aria-live', 'polite');
     stats.setAttribute('aria-atomic', 'true');
-    stats.innerHTML = `<span class="bug-hunt-name" aria-hidden="true">${catcher}<span>Bug patrol</span></span><span class="bug-hunt-tally"><strong data-bugs-fixed>${totals.fixed}</strong><span>fixed</span></span><span class="bug-hunt-tally"><strong data-bugs-fed>${totals.fed}</strong><span>fed</span></span>`;
+    stats.dataset.tool = mouse() ? 'mouse' : 'touch';
+    stats.innerHTML = `<span class="bug-hunt-name" aria-hidden="true">${mouse() ? catcher : touchTool}<span>Bug patrol</span></span><span class="bug-hunt-tally"><strong data-bugs-fixed>${totals.fixed}</strong><span>fixed</span></span><span class="bug-hunt-tally"><strong data-bugs-fed>${totals.fed}</strong><span>fed</span></span>`;
     document.body.append(stats);
   }
 
@@ -84,6 +98,7 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
       placeStats();
     } else {
       finishCarry(false);
+      cancelChallenge();
       if (!stats || stats.hidden) return;
       stats.classList.add('is-leaving');
       hideTimer = setTimeout(() => {
@@ -97,6 +112,85 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     try { sessionStorage.setItem(storageKey, JSON.stringify(totals)); } catch { /* The in-memory tally still works. */ }
     if (stats) stats.querySelector(`[data-bugs-${key}]`).textContent = totals[key];
   }
+
+  function placeChallenge() {
+    const state = challenge || challengeFeedback;
+    if (!state) return;
+    state.overlay.style.setProperty('--bug-hunt-message-top', `${(stats?.getBoundingClientRect().bottom || 120) + 8}px`);
+  }
+
+  function clearChallengeFeedback() {
+    if (!challengeFeedback) return;
+    clearTimeout(challengeFeedback.timer);
+    challengeFeedback.overlay.remove();
+    challengeFeedback = undefined;
+  }
+
+  function startChallenge({ total, onCancel } = {}) {
+    if (challenge || carry || !count || !Number.isSafeInteger(total) || total < 1 ||
+        !recentTouch() || media.matches || blocked() || document.hidden || !document.hasFocus() || modal()) return false;
+    clearChallengeFeedback();
+    stopReturn();
+    const overlay = document.createElement('div');
+    overlay.className = 'bug-challenge-overlay bug-coup-hud';
+    overlay.dataset.state = 'active';
+    overlay.innerHTML = '<div class="bug-challenge-status" role="status" aria-live="polite" aria-atomic="true"><strong class="bug-challenge-title">Bug coup</strong><span class="bug-challenge-instruction">Tap every green bug before they regroup</span></div><div class="bug-challenge-metrics"><span class="bug-challenge-tally" aria-live="polite" aria-atomic="true"><span class="bug-challenge-count"></span> tagged</span><span class="bug-challenge-time" role="timer" aria-live="off" aria-label="Time remaining"></span></div><progress class="bug-challenge-progress" aria-label="Time before the bugs regroup"></progress>';
+    document.body.append(overlay);
+    challenge = {
+      overlay, onCancel, hits: -1, total, remaining: 8, duration: 8,
+      count: overlay.querySelector('.bug-challenge-count'),
+      time: overlay.querySelector('.bug-challenge-time'),
+      progress: overlay.querySelector('.bug-challenge-progress'),
+    };
+    updateChallenge({ hits: 0 });
+    placeChallenge();
+    return true;
+  }
+
+  function updateChallenge({ hits = challenge?.hits, total = challenge?.total, remaining = challenge?.remaining, duration = challenge?.duration } = {}) {
+    if (!challenge) return;
+    const state = challenge;
+    const nextTotal = Number.isSafeInteger(total) && total > 0 ? total : state.total;
+    const nextHits = Math.max(0, Math.min(nextTotal, Number.isSafeInteger(hits) ? hits : state.hits));
+    if (nextHits !== state.hits || nextTotal !== state.total) {
+      state.count.textContent = `${nextHits}/${nextTotal}`;
+      state.overlay.dataset.hits = nextHits;
+      state.overlay.dataset.total = nextTotal;
+    }
+    state.hits = nextHits;
+    state.total = nextTotal;
+    state.duration = Number.isFinite(duration) && duration > 0 ? duration : state.duration;
+    state.remaining = Math.max(0, Math.min(state.duration, Number.isFinite(remaining) ? remaining : state.remaining));
+    // Keep the visual timer separate from the polite start/outcome announcements.
+    const time = (Math.ceil(state.remaining * 10) / 10).toFixed(1);
+    if (state.overlay.dataset.remaining !== time) {
+      state.time.textContent = `${time}s`;
+      state.overlay.dataset.remaining = time;
+    }
+    state.progress.max = state.duration;
+    state.progress.value = state.remaining;
+  }
+
+  function finishChallenge(result = null, notifyCancel = false) {
+    const state = challenge;
+    if (state && result === 'lost') updateChallenge({ remaining: 0 });
+    // Clear the active reference before the core's cancellation can call back.
+    challenge = undefined;
+    clearChallengeFeedback();
+    if (!state) return;
+    const onCancel = state.onCancel;
+    state.onCancel = undefined;
+    if (result === 'won' || result === 'lost') {
+      state.overlay.dataset.state = result;
+      state.overlay.querySelector('.bug-challenge-title').textContent = result === 'won' ? 'Coup squashed' : 'The bug union wins';
+      state.overlay.querySelector('.bug-challenge-instruction').textContent = result === 'won' ? 'Every green bug tagged. Back to patrol.' : 'They regrouped. Better luck next patrol.';
+      challengeFeedback = state;
+      state.timer = setTimeout(clearChallengeFeedback, 1800);
+    } else state.overlay.remove();
+    if (notifyCancel) onCancel?.();
+  }
+
+  function cancelChallenge() { finishChallenge(null, true); }
 
   function stopReturn() {
     if (!returning) return;
@@ -142,17 +236,19 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     released.onEscape?.();
   }
 
-  function startCarry({ point = pointer, onEscape } = {}) {
-    if (carry || !count || media.matches || !mouse() || blocked() || document.hidden || !document.hasFocus() || modal()) return false;
+  function startCarry({ point = pointer, mode = 'mouse', onEscape } = {}) {
+    if (mode !== 'mouse' || carry || challenge || !count || media.matches || !mouse() ||
+        blocked() || document.hidden || !document.hasFocus() || modal()) return false;
     stopReturn();
     const overlay = document.createElement('div');
     overlay.className = 'bug-carry-overlay';
+    overlay.dataset.carryMode = mode;
     overlay.setAttribute('popover', 'manual');
     overlay.innerHTML = `<div class="bug-net-carried" aria-hidden="true">${catcher}</div><div class="bug-carry-message" role="status"><strong>Toxic bugs grabbed your tweezers</strong><span>Wiggle quickly or click three times · Esc also frees you</span></div>`;
     overlay.style.setProperty('--bug-hunt-message-top', `${(stats?.getBoundingClientRect().bottom || 120) + 10}px`);
     document.body.append(overlay);
     overlay.showPopover?.();
-    carry = { overlay, net: overlay.firstElementChild, point: { ...point }, onEscape, clicks: 0, segments: [], last: { ...pointer, time: performance.now() } };
+    carry = { overlay, net: overlay.firstElementChild, mode, point: { ...point }, onEscape, clicks: 0, segments: [], last: { ...pointer, time: performance.now() } };
     carry.timer = setTimeout(() => finishCarry(), 2800);
     moveCarry(point);
     syncCursor();
@@ -161,8 +257,9 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
 
   function moveCarry(point) {
     if (!carry || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return;
-    carry.point = { x: Math.max(17, Math.min(innerWidth - 31, point.x)), y: Math.max(17, Math.min(innerHeight - 31, point.y)) };
-    carry.net.style.translate = `${carry.point.x - 17}px ${carry.point.y - 17}px`;
+    const offset = 17;
+    carry.point = { x: Math.max(offset, Math.min(innerWidth - (48 - offset), point.x)), y: Math.max(offset, Math.min(innerHeight - (48 - offset), point.y)) };
+    carry.net.style.translate = `${carry.point.x - offset}px ${carry.point.y - offset}px`;
   }
 
   function pinch(point, target) {
@@ -205,6 +302,7 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     if (!event.pointerType) return;
     const oldType = pointer.type;
     Object.assign(pointer, { x: event.clientX, y: event.clientY, type: event.pointerType });
+    if (event.pointerType === 'touch') pointer.touchAt = performance.now();
     if (swings.size) syncCursor();
     if (oldType !== pointer.type) {
       if (carry && !mouse()) finishCarry(false);
@@ -247,21 +345,35 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     if (!carry) suppressNextClick = false;
   }, true);
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') finishCarry(false);
+    if (event.key === 'Escape') {
+      finishCarry(false);
+      cancelChallenge();
+    }
   }, true);
   function losePointer() {
     pointer.type = 'unknown';
     finishCarry(false);
+    cancelChallenge();
     syncCursor();
   }
 
   window.addEventListener('blur', losePointer);
-  window.addEventListener('resize', () => finishCarry(false));
+  window.addEventListener('resize', () => {
+    const widthChanged = viewportWidth !== innerWidth;
+    viewportWidth = innerWidth;
+    finishCarry(false);
+    if (widthChanged) cancelChallenge();
+    else placeChallenge();
+  });
+  window.addEventListener('orientationchange', cancelChallenge);
   window.addEventListener('pagehide', clear);
-  document.documentElement.addEventListener('pointerleave', losePointer);
+  document.documentElement.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'touch') losePointer();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       finishCarry(false);
+      cancelChallenge();
       if (stats) stats.hidden = true;
       swings.forEach(node => node.remove());
       swings.clear();
@@ -270,6 +382,7 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
   });
   media.addEventListener('change', () => {
     finishCarry(false);
+    cancelChallenge();
     if (media.matches) swings.forEach(node => {
       const effect = node.firstElementChild;
       effect.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
@@ -277,13 +390,14 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     });
   });
   finePointer.addEventListener('change', () => {
-    if (!mouse()) finishCarry(false);
+    if (carry && !mouse()) finishCarry(false);
     syncCursor();
   });
   const observer = new MutationObserver(() => {
     if (blocked()) clear();
     else {
       if (carry && modal()) finishCarry(false);
+      if ((challenge || challengeFeedback) && modal()) cancelChallenge();
       placeStats();
       const currentLayer = layer();
       swings.forEach(node => {
@@ -300,10 +414,11 @@ export function createBugHunt({ reducedMotion, pointer: sharedPointer } = {}) {
     clearTimeout(hideTimer);
     if (stats) stats.hidden = true;
     finishCarry(false);
+    cancelChallenge();
     swings.forEach(node => node.remove());
     swings.clear();
     syncCursor();
   }
 
-  return { presence, fixed: () => record('fixed'), fed: () => record('fed'), startCarry, moveCarry, endCarry: () => finishCarry(), clear, get carrying() { return Boolean(carry); } };
+  return { presence, fixed: () => record('fixed'), fed: () => record('fed'), startCarry, moveCarry, endCarry: () => finishCarry(), startChallenge, updateChallenge, endChallenge: ({ result = null } = {}) => finishChallenge(result), clear, get carrying() { return Boolean(carry); }, get challenging() { return Boolean(challenge); } };
 }

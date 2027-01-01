@@ -170,8 +170,15 @@
     display: none;
 }
 
+.top-taskbar:has(.taskbar-page-toggle[aria-expanded="true"], .taskbar-feed-menu[open]) {
+    z-index: 1020;
+}
+
 .taskbar-pages {
     display: contents;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .top-taskbar .taskbar-item {
@@ -277,23 +284,19 @@
 }
 
 .top-taskbar .taskbar-feed-toggle .taskbar-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.22rem;
-    padding-right: 0.15rem;
+    padding-inline-end: 0.65rem;
 }
 
-.top-taskbar .taskbar-feed-toggle .taskbar-label::after {
-    content: "";
-    width: 0.34rem;
-    height: 0.34rem;
-    flex: 0 0 auto;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
+.top-taskbar .taskbar-feed-chevron {
+    position: absolute;
+    inset-inline-end: 0.4rem;
+    inset-block-end: 0.5rem;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
     opacity: 0.82;
-    transform: rotate(45deg) translateY(-0.08rem);
-    transition: transform 140ms ease, opacity 140ms ease;
+    transform: rotate(45deg);
 }
 
 .top-taskbar .taskbar-feed-toggle::-webkit-details-marker {
@@ -307,9 +310,9 @@
     box-shadow: var(--button-shadow-hover);
 }
 
-.top-taskbar .taskbar-feed-menu[open] > .taskbar-feed-toggle .taskbar-label::after {
+.top-taskbar .taskbar-feed-menu[open] > .taskbar-feed-toggle .taskbar-feed-chevron {
     opacity: 1;
-    transform: rotate(225deg) translate(-0.02rem, -0.02rem);
+    transform: rotate(225deg);
 }
 
 .top-taskbar .taskbar-feed-dropdown {
@@ -323,7 +326,9 @@
     max-width: calc(100vw - 1.25rem);
     max-height: calc(100dvh - var(--top-taskbar-height) - 1.4rem);
     overflow-y: auto;
+    margin: 0;
     padding: 0.45rem;
+    list-style: none;
     border: 1px solid var(--button-border);
     border-radius: var(--radius-ui-control);
     background: rgba(7, 31, 52, 0.98);
@@ -491,6 +496,21 @@
         height: 24px;
     }
 
+    .top-taskbar .taskbar-feed-toggle {
+        width: 56px;
+    }
+
+    .top-taskbar .taskbar-feed-toggle .taskbar-icon {
+        margin-inline-end: 18px;
+    }
+
+    .top-taskbar .taskbar-feed-chevron {
+        inset-inline-end: 6px;
+        inset-block-end: 18px;
+        inline-size: 6px;
+        block-size: 6px;
+    }
+
     .top-taskbar .taskbar-button-container .taskbar-label,
     .taskbar-page-toggle[aria-expanded="false"] + .taskbar-pages {
         display: none;
@@ -512,6 +532,17 @@
         border-radius: var(--radius-ui);
         background: #071f34;
         box-shadow: 0 .75rem 1.5rem rgba(2, 12, 24, .34);
+    }
+
+    .top-taskbar .taskbar-pages {
+        --taskbar-page-row-size: max(44px, 2.75rem);
+        /* Five rows, four gaps, plus the panel's padding and border. */
+        max-height: min(calc(5 * var(--taskbar-page-row-size) + 4 * 3px + 14px), calc(100dvh - var(--top-taskbar-height) - 12px));
+        scroll-padding-block: 6px;
+    }
+
+    .top-taskbar .taskbar-pages .taskbar-link {
+        min-height: var(--taskbar-page-row-size);
     }
 
     .top-taskbar .taskbar-link,
@@ -549,6 +580,12 @@
         .taskbar-page-toggle .taskbar-icon {
             display: none;
         }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .top-taskbar .taskbar-feed-chevron {
+        transition: transform 140ms ease, opacity 140ms ease;
     }
 }
 

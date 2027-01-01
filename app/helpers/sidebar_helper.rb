@@ -8,12 +8,12 @@ module SidebarHelper
     ]
   end
 
-  def taskbar_icon_item(image_path:, label:, link: nil, icon_class:, label_class:, id: nil, target: nil, active: false)
+  def taskbar_icon_item(image_path:, label:, link: nil, icon_class:, label_class:, id: nil, target: nil, active: false, container_tag: :div)
     icon = taskbar_icon(image_path, icon_class)
     item_classes = [ "taskbar-item", ("is-active" if active) ].compact.join(" ")
     control_classes = [ (link ? "taskbar-link" : "taskbar-button-container"), ("is-active" if active) ].compact.join(" ")
 
-    content_tag :div, class: item_classes do
+    content_tag container_tag, class: item_classes do
       if link
         link_options = { class: control_classes, id: id, target: target, aria: { label: label } }
         link_options[:aria][:current] = "page" if active
@@ -41,10 +41,11 @@ module SidebarHelper
       concat(content_tag(:summary, class: "taskbar-button-container taskbar-feed-toggle", aria: { label: "Feeds" }, title: "Feeds") do
         concat(taskbar_icon("task-bar/feed.svg", icon_class))
         concat(content_tag(:span, "Feeds", class: label_class))
+        concat(content_tag(:span, "", class: "taskbar-feed-chevron", aria: { hidden: true }))
       end)
 
-      concat(content_tag(:div, class: "taskbar-feed-dropdown") do
-        safe_join(feed_dropdown_items)
+      concat(content_tag(:ul, class: "taskbar-feed-dropdown") do
+        safe_join(feed_dropdown_items.map { |item| content_tag(:li, item) })
       end)
     end
   end
@@ -82,12 +83,12 @@ module SidebarHelper
       concat(content_tag(:span, label, class: "taskbar-page-label"))
     end
 
-    nodes << content_tag(:div, id: "taskbar-pages", class: "taskbar-pages") do
+    nodes << content_tag(:ul, id: "taskbar-pages", class: "taskbar-pages") do
       safe_join(items.map do |item|
         taskbar_icon_item(
           image_path: item[:image_path], label: item[:label], link: item[:link],
           icon_class: taskbar_icon_class, label_class: taskbar_label_class,
-          target: item[:target], active: item == current
+          target: item[:target], active: item == current, container_tag: :li
         )
       end)
     end

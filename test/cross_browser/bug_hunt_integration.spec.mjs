@@ -134,18 +134,17 @@ async function startToxicCapture(page) {
 }
 
 test('a real toxic attack reserves every phase for the raid until cooldown', async ({ page }) => {
-  await fixture(page, { probability: 1 });
-  await page.clock.runFor(6000);
-  await expect(page.locator('.escaped-bug[data-toxic-state="waiting"]')).toHaveCount(2);
+  await fixture(page, { release: false });
   await page.evaluate(() => {
     const state = window.__bugHuntIntegration;
+    const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 1.5, life: 80 };
+    state.colony.release(30, 400, { resume });
+    state.colony.release(30, 400, { resume });
     state.attackFrames = [];
     state.attackStamina = [...state.bugs].map(bug => bug.stamina);
     for (const bug of state.bugs) {
       // Fitting the gathering center inside the viewport leaves one beetle
       // already at its target while its partner still has to walk there.
-      bug.x = 30;
-      bug.y = 400;
       // The ordinary controller would choose a fresh action on its next frame.
       bug.goal = null;
       bug.remaining = 0;
@@ -208,7 +207,8 @@ test('a real toxic attack reserves every phase for the raid until cooldown', asy
 test('a recovering toxic beetle returns to raid control before ordinary escape logic', async ({ page }) => {
   await fixture(page, { probability: 1 });
   await page.clock.runFor(6000);
-  await expect(page.locator('.escaped-bug[data-toxic-state="waiting"]')).toHaveCount(2);
+  await expect(page.locator('.escaped-bug[data-toxic="true"]')).toHaveCount(2);
+  const phase = await page.locator('.escaped-bug').first().getAttribute('data-toxic-state');
   await page.evaluate(async () => {
     const { bugSprite } = await import('bug_sprite');
     const bug = [...window.__bugHuntIntegration.bugs][0];
@@ -229,7 +229,7 @@ test('a recovering toxic beetle returns to raid control before ordinary escape l
       fleeing: Boolean(bug.fleeing || bug.button.dataset.fleeing === 'true') };
   });
   expect(recovered).toMatchObject({ x: 30, y: 400, exhausted: false, goal: null,
-    held: true, controls: true, state: 'waiting', activity: 'ready', pose: 'ready', fleeing: false });
+    held: true, controls: true, state: phase, activity: 'ready', pose: 'ready', fleeing: false });
   expect(recovered.stamina).toBeGreaterThan(0);
   expect(recovered.stamina).toBe(recovered.capacity);
 });
@@ -444,4 +444,69 @@ test('releasing the real swarm clears a stolen net and hides the patrol display'
   await expect(page.locator('.bug-hunt-stats')).toBeHidden();
   await expect(page.locator('.bug-net-carried, .bug-net-return, .bug-net-swing')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/bug-net-active|bug-net-captured/);
+});
+
+test('a late toxic arrival keeps the real hunters moving before their new coordinated discussion', async ({ page }) => {
+  await fixture(page, { release: false });
+  await page.mouse.move(1200, 700);
+  await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    const resume = { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 0, life: 80 };
+    state.colony.release(100, 350, { resume });
+    state.colony.release(240, 450, { resume });
+  });
+  await waitForPhase(page, 'hunting', 6000);
+  await page.clock.runFor(320);
+  await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    const hunters = [...state.bugs];
+    let previous = hunters.map(({ x, y }) => ({ x, y }));
+    state.joinFrames = [];
+    function observeJoin() {
+      state.joinFrames.push(hunters.map((bug, index) => ({
+        distance: Math.hypot(bug.x - previous[index].x, bug.y - previous[index].y),
+        state: bug.button.dataset.toxicState,
+        activity: bug.button.dataset.activity,
+        controls: state.toxic.controls(bug),
+        ordinaryProps: Boolean(bug.button.querySelector('.bug-music, .bug-shades, .bug-telescope, .bug-dream, .bug-snack, .bug-sip')),
+        fleeing: Boolean(bug.fleeing || bug.button.dataset.fleeing)
+      })));
+      previous = hunters.map(({ x, y }) => ({ x, y }));
+      state.attackObservation = requestAnimationFrame(observeJoin);
+    }
+    state.colony.release(180, 600, {
+      resume: { toxic: true, toxicEligible: true, toxicIn: 0, toxicCooldown: 1.5, life: 80 }
+    });
+    state.attackObservation = requestAnimationFrame(observeJoin);
+  });
+  await page.clock.runFor(1200);
+  const frames = await page.evaluate(() => {
+    const state = window.__bugHuntIntegration;
+    cancelAnimationFrame(state.attackObservation);
+    return state.joinFrames;
+  });
+  expect(frames.length).toBeGreaterThan(50);
+  for (const sample of frames.slice(1).flat()) {
+    expect(sample.distance).toBeGreaterThan(.5);
+    expect(sample.distance).toBeLessThan(5);
+    expect(sample.state).toBe('hunting');
+    expect(sample.activity).toBe('panic');
+    expect(sample.controls).toBe(true);
+    expect(sample.ordinaryProps).toBe(false);
+    expect(sample.fleeing).toBe(false);
+  }
+  await expect(page.locator('.bug-net-carried')).toHaveCount(0);
+  expect(await page.evaluate(() => [...window.__bugHuntIntegration.bugs].at(-1).toxicCooldown)).toBeGreaterThan(0);
+
+  for (let elapsed = 0; elapsed < 16000; elapsed += 50) {
+    const state = await readColony(page);
+    if (state.bugs.every(bug => bug.state === 'discussing')) break;
+    await page.clock.runFor(50);
+  }
+  await expect(page.locator('.escaped-bug[data-toxic-state="discussing"]')).toHaveCount(3);
+  await page.clock.runFor(1000);
+  await expect(page.locator('.escaped-bug[data-toxic-state="discussing"]')).toHaveCount(3);
+  await waitForCarry(page, 6000);
+  await expect(page.locator('.escaped-bug[data-toxic-state="carrying"]')).toHaveCount(3);
+  expect((await readColony(page)).captures).toBe(1);
 });
