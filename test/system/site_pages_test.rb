@@ -240,6 +240,7 @@ class SitePagesTest < ApplicationSystemTestCase
       assert_selector ".taskbar-feed-option[href='/feed.xml']", text: "RSS", visible: :all
       assert_selector ".taskbar-feed-option[href='/feed.atom']", text: "Atom", visible: :all
       assert_selector ".taskbar-feed-option[href='/feed.json']", text: "JSON", visible: :all
+      assert_selector ".taskbar-feed-toggle .taskbar-feed-chevron[aria-hidden='true']"
 
       rss_option = find(".taskbar-feed-option[href='/feed.xml']", visible: :all)
       page.driver.browser.action.move_to(rss_option.native).perform
@@ -248,15 +249,16 @@ class SitePagesTest < ApplicationSystemTestCase
         (() => {
           const option = document.querySelector(".taskbar-feed-option[href='/feed.xml']");
           const icon = option.querySelector(".taskbar-feed-option-icon");
-          const label = document.querySelector(".taskbar-feed-toggle .taskbar-label");
-          const caret = window.getComputedStyle(label, "::after");
+          const chevron = document.querySelector(".taskbar-feed-toggle .taskbar-feed-chevron");
+          const chevronStyle = window.getComputedStyle(chevron);
 
           return {
             optionTransform: window.getComputedStyle(option).transform,
             iconTransform: window.getComputedStyle(icon).transform,
             boxShadow: window.getComputedStyle(option).boxShadow,
-            caretWidth: caret.width,
-            caretBorderRight: caret.borderRightWidth
+            chevronWidth: parseFloat(chevronStyle.width),
+            chevronHeight: parseFloat(chevronStyle.height),
+            chevronBorderInlineEnd: parseFloat(chevronStyle.borderInlineEndWidth)
           };
         })()
       JS
@@ -264,8 +266,9 @@ class SitePagesTest < ApplicationSystemTestCase
       assert_equal "none", styles["optionTransform"]
       assert_equal "none", styles["iconTransform"]
       assert_not_equal "none", styles["boxShadow"]
-      assert_not_equal "0px", styles["caretWidth"]
-      assert_not_equal "0px", styles["caretBorderRight"]
+      assert_operator styles["chevronWidth"], :>, 0
+      assert_operator styles["chevronHeight"], :>, 0
+      assert_operator styles["chevronBorderInlineEnd"], :>, 0
 
       metrics = page.evaluate_script(<<~JS)
         (() => {
@@ -295,6 +298,7 @@ class SitePagesTest < ApplicationSystemTestCase
       assert_no_selector ".taskbar-feed-menu[open]"
       find(".taskbar-feed-toggle").click
       assert_selector ".taskbar-feed-dropdown"
+      assert_selector ".taskbar-feed-toggle .taskbar-feed-chevron[aria-hidden='true']"
       mobile_metrics = page.evaluate_script(<<~JS)
         (() => {
           const dropdown = document.querySelector(".taskbar-feed-dropdown").getBoundingClientRect();
